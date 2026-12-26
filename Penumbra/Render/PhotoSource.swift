@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 struct PhotoSource: @unchecked Sendable {
     let url: URL
     let isRAW: Bool
+    /// The RAW data couldn't be decoded, so this is the JPEG the camera stored next to it.
+    let usesEmbeddedPreview: Bool
     /// Full resolution, upright, starting at zero. Decoded on demand.
     let full: CIImage
     /// Reduced copy held in memory.
@@ -26,12 +28,13 @@ struct PhotoSource: @unchecked Sendable {
             // Keep highlights the sensor recorded above white. The Highlights slider can reach them.
             raw.extendedDynamicRangeAmount = 1
             if raw.isLensCorrectionSupported { raw.isLensCorrectionEnabled = true }
-            image = raw.outputImage
+            // Nil, and not an error, for a camera or compression mode this system can't decode.
+            image = raw.outputImage.flatMap(Self.usable)
         }
-        image = image ?? CIImage(contentsOf: url, options: [.applyOrientationProperty: true])
-        guard let image, !image.extent.isInfinite, image.extent.width >= 1, image.extent.height >= 1 else {
-            throw PenumbraError.unreadablePhoto
-        }
+        let preview = isRAW && image == nil ? Self.embeddedPreview(url) : nil
+        usesEmbeddedPreview = preview != nil
+        image = image ?? preview ?? CIImage(contentsOf: url, options: [.applyOrientationProperty: true]).flatMap(Self.usable)
+        guard let image else { throw PenumbraError.unreadablePhoto }
         full = image.atOrigin
 
         let scale = min(CGFloat(proxyLongSide) / full.longSide, 1)
@@ -43,6 +46,19 @@ struct PhotoSource: @unchecked Sendable {
 
         let source = CGImageSourceCreateWithURL(url as CFURL, nil)
         metadata = source.flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] } ?? [:]
+    }
+
+    private static func usable(_ image: CIImage) -> CIImage? {
+        let extent = image.extent
+        return !extent.isInfinite && extent.width >= 1 && extent.height >= 1 ? image : nil
+    }
+
+    private static func embeddedPreview(_ url: URL) -> CIImage? {
+        guard let file = try? Data(contentsOf: url, options: .mappedIfSafe),
+              let preview = EmbeddedPreview.largest(in: file) else { return nil }
+        // The RAW file's orientation is the one to trust, so any in the JPEG is left alone.
+        return CIImage(data: file.subdata(in: preview.range), options: [.applyOrientationProperty: false])
+            .flatMap { usable($0.oriented(forExifOrientation: Int32(preview.orientation))) }
     }
 
     /// "ƒ/1.8  1/250  ISO 100  26 mm", from whatever the file recorded.

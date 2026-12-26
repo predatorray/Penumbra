@@ -123,6 +123,9 @@ final class EditorModel {
             detector = Detector(io: renderer.io)
             retoucher = Retoucher(io: renderer.io)
             isReady = true
+            if renderer.source.usesEmbeddedPreview {
+                message = "This device can't decode this RAW format yet. You're editing the JPEG the camera saved inside it."
+            }
             requestRender()
         } catch {
             openError = error.localizedDescription

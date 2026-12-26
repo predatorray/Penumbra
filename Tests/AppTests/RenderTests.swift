@@ -134,6 +134,24 @@ final class RenderTests: XCTestCase {
         }
     }
 
+    /// A RAW file no decoder knows still opens, from the JPEG inside it and the right way up.
+    func testUndecodableRAWOpensItsEmbeddedJPEG() throws {
+        let photo = try XCTUnwrap(CIImage(contentsOf: try DemoPhoto.write(width: 600, height: 400)))
+        let jpeg = try XCTUnwrap(PhotoRenderer.makeContext().jpegRepresentation(of: photo, colorSpace: ColorSpaces.sRGB))
+        func bytes(_ value: Int, _ size: Int) -> [UInt8] { (0..<size).map { UInt8(value >> (8 * $0) & 255) } }
+        let tags = [(0x112, 6), (0x201, 50), (0x202, jpeg.count)]
+        var file = Data([0x49, 0x49] + bytes(42, 2) + bytes(8, 4) + bytes(tags.count, 2))
+        for (tag, value) in tags { file.append(contentsOf: bytes(tag, 2) + bytes(4, 2) + bytes(1, 4) + bytes(value, 4)) }
+        file.append(contentsOf: bytes(0, 4))
+        XCTAssertEqual(file.count, 50)
+        file.append(jpeg)
+        let url = folder.appendingPathComponent("photo.arw")
+        try file.write(to: url)
+        let source = try PhotoSource(url: url, proxyLongSide: 300, io: PixelIO(context: PhotoRenderer.makeContext()))
+        XCTAssertTrue(source.usesEmbeddedPreview)
+        XCTAssertEqual(source.size, Point(400, 600))
+    }
+
     /// The canvas draws through a render destination, which has its own idea of which way is up.
     func testCanvasDestinationIsUpright() throws {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { throw XCTSkip("No Metal device") }

@@ -10,7 +10,7 @@ The penumbra is the soft edge between light and shadow. It is also what a feathe
 This is an early version, and no part of the app has been compiled with Xcode yet. It was written on Linux,
 where these checks pass:
 
-- the editing core (`Penumbra/Core`) builds, and its 49 tests pass;
+- the editing core (`Penumbra/Core`) builds, and its 53 tests pass;
 - the shader maths runs on the CPU against numeric checks and test photos;
 - the app sources type-check against hand-written stand-ins for Apple's frameworks.
 
@@ -96,6 +96,8 @@ xcodebuild test -scheme Penumbra -destination 'platform=iOS Simulator,name=iPhon
 
 - Generating new content from a text prompt, or beyond the edges of the photo. Smart Erase fills holes only.
 - Lens profiles for JPEG and HEIF. RAW files use the correction built into Apple's decoder.
+- A RAW decoder of its own. When Apple's can't read a camera or compression mode, the editor opens the JPEG stored
+  inside the RAW file and says so.
 - LUT import, HDR export, and editing inside the Photos app.
 - Sync between devices.
 
