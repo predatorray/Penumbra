@@ -1,6 +1,16 @@
-# Third-party models
+# Third-party material
 
-All models run on the device. If you ship the app, include these notices with it.
+If you ship the app, include these notices with it. All models run on the device.
+
+## Photo on the look cards
+
+`Penumbra/Resources/LookSample.jpg`, a crop of a colour transparency by Howard R. Hollem: a turret lathe
+operator machining parts for transport planes at the Consolidated Aircraft Corporation plant, Fort Worth,
+Texas, October 1942. Library of Congress, Prints and Photographs Division, Farm Security
+Administration/Office of War Information Collection, digital ID fsac.1a34951:
+https://hdl.loc.gov/loc.pnp/fsac.1a34951
+
+The photographer worked for the U.S. government, so the photo is in the public domain in the United States.
 
 ## MI-GAN (Smart Erase)
 
