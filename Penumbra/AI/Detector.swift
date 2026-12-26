@@ -73,7 +73,8 @@ actor Detector {
         let request = VNDetectHorizonRequest()
         try VNImageRequestHandler(ciImage: photo.atOrigin, options: [:]).perform([request])
         guard let angle = request.results?.first?.angle else { throw PenumbraError.nothingFound("horizon") }
-        return Double(angle) * 180 / .pi
+        // Vision reports how far the photo leans, so turning it level goes the other way.
+        return -Double(angle) * 180 / .pi
     }
 
     private func raster(_ buffer: CVPixelBuffer, like photo: CIImage) -> GrayRaster {
@@ -118,9 +119,7 @@ actor Detector {
     /// Selects whatever is under the prompts, or inside the box.
     func object(in photo: CIImage, prompts: [Prompt], box: (min: Point, max: Point)? = nil) async throws -> GrayRaster {
         guard ModelLibrary.canSelectObjects else {
-            guard let seed = prompts.last?.point ?? box.map({ ($0.min + $0.max) / 2 }) else { throw PenumbraError.nothingFound("object") }
-            let size = maskSize(photo)
-            return RegionGrow.select(in: io.rgb(photo, width: size.width / 2, height: size.height / 2), seed: seed)
+            return try similarArea(in: photo, prompts: prompts, box: box)
         }
         let features = try await encodedPhoto(photo)
 
@@ -151,11 +150,24 @@ actor Detector {
         let best = (0..<scores.count).max { scores[$0].floatValue < scores[$1].floatValue } ?? 0
         let side = masks.shape[2].intValue, area = side * side
         let logits = MLShapedArray<Float>(converting: masks).scalars[(best * area)..<((best + 1) * area)]
+        // A blank answer means the model failed on this hardware. It would read as a half-selected photo.
+        guard let low = logits.min(), let high = logits.max(), high - low > 1e-3 else {
+            return try similarArea(in: photo, prompts: prompts, box: box)
+        }
         let mask = GrayRaster(width: side, height: side, pixels: logits.map { UInt8(255 / (1 + exp(-min(max($0, -30), 30)))) })
         guard mask.coverage > 0.0002 else { throw PenumbraError.nothingFound("object") }
         // Smooth enlargement first, so the stored outline has no steps for the edge refinement to follow.
         let size = maskSize(photo)
         return io.gray(mask.ciImage, width: size.width, height: size.height)
+    }
+
+    /// Selects by similar colour, for when the model can't be used.
+    private func similarArea(in photo: CIImage, prompts: [Prompt], box: (min: Point, max: Point)?) throws -> GrayRaster {
+        guard let seed = prompts.last(where: \.isIncluded)?.point ?? box.map({ ($0.min + $0.max) / 2 }) else {
+            throw PenumbraError.nothingFound("object")
+        }
+        let size = maskSize(photo)
+        return RegionGrow.select(in: io.rgb(photo, width: size.width / 2, height: size.height / 2), seed: seed)
     }
 
     /// The slow half of object selection. Runs once per photo; every tap after that is quick.

@@ -60,6 +60,7 @@ actor PhotoRenderer {
             .workingColorSpace: ColorSpaces.working,
             .workingFormat: CIFormat.RGBAh,
             .cacheIntermediates: true,
+            .highQualityDownsample: true,
             .name: "Penumbra",
         ])
     }
@@ -68,7 +69,8 @@ actor PhotoRenderer {
         io = PixelIO(context: Self.makeContext())
         source = try PhotoSource(url: url, proxyLongSide: proxyLongSide, io: io)
         self.folder = folder
-        depth = GrayRaster.image(at: folder.appendingPathComponent(Self.depthFile))
+        let saved = folder.appendingPathComponent(Self.depthFile)
+        depth = FileManager.default.fileExists(atPath: saved.path) ? GrayRaster.image(at: saved) : nil
     }
 
     // MARK: Drawing

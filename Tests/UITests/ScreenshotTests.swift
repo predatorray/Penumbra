@@ -16,8 +16,9 @@ final class ScreenshotTests: XCTestCase {
         photo.tap()
         XCTAssertTrue(app.buttons["Undo"].firstMatch.waitForExistence(timeout: 20))
         for tool in ["Adjust", "Looks", "Crop", "Heal", "Mask"] {
-            let button = app.buttons[tool].firstMatch
-            XCTAssertTrue(button.waitForExistence(timeout: 10), tool)
+            // The keyboard shortcuts are invisible buttons with the same names.
+            guard let button = app.buttons.matching(NSPredicate(format: "label == %@", tool))
+                .allElementsBoundByIndex.first(where: \.isHittable) else { XCTFail("No \(tool) button"); continue }
             if !button.isSelected { button.tap() }
             Thread.sleep(forTimeInterval: 1.5)
             keep(tool, app)

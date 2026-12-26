@@ -36,7 +36,12 @@ actor ModelLibrary {
         if let ready = loaded[model] { return ready }
         guard let url = model.url else { throw PenumbraError.modelMissing(model.title) }
         let configuration = MLModelConfiguration()
+        #if targetEnvironment(simulator)
+        // The simulator's graphics path returns blank results for some models.
+        configuration.computeUnits = .cpuOnly
+        #else
         configuration.computeUnits = .all
+        #endif
         let ready = try await MLModel.load(contentsOf: url, configuration: configuration)
         loaded[model] = ready
         return ready

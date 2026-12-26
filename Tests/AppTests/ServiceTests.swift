@@ -44,7 +44,8 @@ final class ServiceTests: XCTestCase {
         }
         if ModelLibrary.canSelectObjects {
             let boat = try await detector.object(in: photo, prompts: [.init(point: Point(0.335, 0.782))])
-            XCTAssertLessThan(boat.coverage, 0.2)
+            XCTAssertLessThan(boat.coverage, 0.05)
+            XCTAssertGreaterThan(boat[boat.width * 335 / 1000, boat.height * 782 / 1000], 128)
         }
     }
 

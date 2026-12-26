@@ -38,8 +38,12 @@ final class RenderTests: XCTestCase {
     func testNoEditChangesNothingAndTopStaysOnTop() async throws {
         let renderer = try renderer()
         let result = try await pixels(Recipe(), renderer)
+        let copy = renderer.io.rgb(renderer.source.proxy, width: 60, height: 40)
+        for i in result.pixels.indices { XCTAssertEqual(result.pixels[i], copy.pixels[i], accuracy: 0.01) }
+        // Against the full photo only the average can match closely: edges depend on how each was shrunk.
         let original = renderer.io.rgb(renderer.source.full, width: 60, height: 40)
-        for i in stride(from: 0, to: result.pixels.count, by: 7) { XCTAssertEqual(result.pixels[i], original.pixels[i], accuracy: 0.03) }
+        let error = zip(result.pixels, original.pixels).map { abs($0 - $1) }.reduce(0, +) / Float(result.pixels.count)
+        XCTAssertLessThan(error, 0.01)
         // The demo photo has blue sky at the top and dark water at the bottom.
         XCTAssertGreaterThan(result[30, 1].z, result[30, 38].z + 0.2)
     }
