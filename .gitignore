@@ -1,0 +1,16 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+.model-cache/
+__pycache__/
+*.pyc
+Package.resolved
+*.xcresult
+
+# Downloaded by Scripts/fetch-models.sh (about 145 MB). MI-GAN is small enough to keep in git.
+Penumbra/Models/*.mlpackage
+!Penumbra/Models/MIGAN512.mlpackage
