@@ -11,8 +11,10 @@ struct EditorView: View {
 
     static let padWidth: CGFloat = 700
 
-    init(project: Project, store: ProjectStore, settings: AppSettings) {
-        _model = State(initialValue: EditorModel(project: project, store: store, settings: settings))
+    init(project: Project, store: ProjectStore, settings: AppSettings, tool: Tool = .adjust) {
+        let model = EditorModel(project: project, store: store, settings: settings)
+        model.tool = tool
+        _model = State(initialValue: model)
     }
 
     var body: some View {

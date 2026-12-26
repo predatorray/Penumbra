@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import Observation
 import UniformTypeIdentifiers
 
@@ -10,6 +11,10 @@ final class ProjectStore {
     private(set) var loadError: String?
     /// Bumped when a thumbnail is rewritten, so the grid reloads it.
     private(set) var thumbnailVersion: [UUID: Int] = [:]
+    /// Size and format of each original, for filtering. Filled in by `readFacts`.
+    private(set) var facts: [UUID: PhotoFacts] = [:]
+    /// Copies made just to open a photo from the device's library.
+    @ObservationIgnored private var tentative: Set<UUID> = []
 
     let root: URL
 
@@ -35,12 +40,13 @@ final class ProjectStore {
         }
     }
 
-    /// Copies a photo in and starts a project for it.
-    func add(_ url: URL, name: String? = nil) throws -> Project {
+    /// Copies a photo in and starts a project for it. `prepare` can change the project before it is written.
+    func add(_ url: URL, name: String? = nil, _ prepare: (inout Project) -> Void = { _ in }) throws -> Project {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let ext = url.pathExtension.isEmpty ? "jpg" : url.pathExtension.lowercased()
-        let project = Project(name: name ?? url.deletingPathExtension().lastPathComponent, original: "original.\(ext)")
+        var project = Project(name: name ?? url.deletingPathExtension().lastPathComponent, original: "original.\(ext)")
+        prepare(&project)
         let folder = folder(for: project.id)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -83,6 +89,36 @@ final class ProjectStore {
         try save(current)
     }
 
+    /// Leaves the edit date alone, so the photo keeps its place.
+    func setFavorite(_ project: Project, _ isFavorite: Bool) throws {
+        guard let index = projects.firstIndex(where: { $0.id == project.id }) else { return }
+        var current = projects[index]
+        current.favorited = isFavorite ? Date() : nil
+        try write(current)
+        projects[index] = current
+    }
+
+    /// The photo is still in the device's library, so its copy is only worth keeping once it is edited.
+    func keepOnlyIfEdited(_ id: UUID) { tentative.insert(id) }
+    func keep(_ id: UUID) { tentative.remove(id) }
+
+    /// Call when the editor closes, with the project as the editor has it.
+    /// - Returns: Whether the project was thrown away.
+    func discardIfTentative(_ project: Project) -> Bool {
+        guard tentative.remove(project.id) != nil, !project.isEdited else { return false }
+        delete([project.id])
+        return true
+    }
+
+    func readFacts() async {
+        let unread = projects.filter { facts[$0.id] == nil }.map { (id: $0.id, url: originalURL($0)) }
+        guard !unread.isEmpty else { return }
+        let found = await Task.detached(priority: .utility) {
+            unread.reduce(into: [UUID: PhotoFacts]()) { $0[$1.id] = PhotoFacts(of: $1.url) }
+        }.value
+        facts.merge(found) { $1 }
+    }
+
     func delete(_ ids: Set<UUID>) {
         for id in ids { try? FileManager.default.removeItem(at: folder(for: id)) }
         projects.removeAll { ids.contains($0.id) }
@@ -106,4 +142,18 @@ final class ProjectStore {
         decoder.dateDecodingStrategy = .iso8601
         return decoder
     }()
+}
+
+extension PhotoFacts {
+    /// Reads the header only. Nil when the file can't be understood.
+    init?(of url: URL) {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Double,
+              let height = properties[kCGImagePropertyPixelHeight] as? Double else { return nil }
+        // Orientations 5 to 8 are stored on their side.
+        let isTurned = (properties[kCGImagePropertyOrientation] as? Int ?? 1) >= 5
+        self.init(size: isTurned ? Point(height, width) : Point(width, height),
+                  isRAW: UTType(filenameExtension: url.pathExtension)?.conforms(to: .rawImage) ?? false)
+    }
 }

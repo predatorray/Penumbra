@@ -7,7 +7,10 @@ enum DemoPhoto {
     static func addIfAsked(to store: ProjectStore) {
         guard ProcessInfo.processInfo.arguments.contains("-demo"), store.projects.isEmpty,
               let url = try? write() else { return }
-        _ = try? store.add(url, name: "Demo")
+        // With a look on it, so it shows up among the edited photos.
+        _ = try? store.add(url, name: "Demo") { project in
+            project.recipe.look = LookLibrary.starters.first.map { AppliedLook(id: $0.id, adjustments: $0.adjustments) }
+        }
         try? FileManager.default.removeItem(at: url)
     }
 

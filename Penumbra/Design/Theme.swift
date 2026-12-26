@@ -18,6 +18,8 @@ enum Theme {
     static let value = Font.footnote.monospacedDigit()
     static let small = Font.caption2.weight(.medium)
     static let heading = Font.subheadline.weight(.semibold)
+    /// For titles in the library, to go with the name on the Home tab. The editor doesn't use it.
+    static func serif(_ style: Font.TextStyle) -> Font { .system(style, design: .serif) }
 }
 
 extension Color {

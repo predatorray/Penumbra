@@ -148,6 +148,7 @@ final class EditorModel {
 
     func close() async {
         await saveNow()
+        if store.discardIfTentative(project) { return }
         store.sort()
         // Undo can no longer reach old bitmaps once the editor is gone.
         await renderer?.discard(keeping: project.referencedFiles)

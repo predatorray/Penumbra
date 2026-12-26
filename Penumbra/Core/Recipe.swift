@@ -137,6 +137,14 @@ struct Project: Codable, Equatable, Identifiable {
     var modified = Date()
     var recipe = Recipe()
     var snapshots: [Snapshot] = []
+    /// The photo in the device's library this was copied from, when that is known.
+    var assetID: String?
+    /// When it was marked as a favorite. Optional, so projects saved before this existed still open.
+    var favorited: Date?
+
+    var isFavorite: Bool { favorited != nil }
+    /// A photo reverted to its original still counts while it has saved versions.
+    var isEdited: Bool { !recipe.isUnedited || !snapshots.isEmpty }
 
     var referencedFiles: Set<String> {
         snapshots.reduce(recipe.referencedFiles) { $0.union($1.recipe.referencedFiles) }

@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 struct ImportedPhoto: Transferable {
     let url: URL
     let name: String
+    /// Where it is in the device's library, when it came from there.
+    var assetID: String?
 
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(importedContentType: .image) { received in

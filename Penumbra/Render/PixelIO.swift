@@ -82,6 +82,12 @@ struct PixelIO: @unchecked Sendable {
         return stride(from: 0, to: pixels.count, by: 4).map { pixels[$0] }
     }
 
+    /// A small image with adjustments applied, as a picture for the interface.
+    func preview(_ a: Adjustments, on still: CIImage) -> CGImage? {
+        let image = RenderPipeline.finish(RenderPipeline.apply(a, to: still), a, markup: nil)
+        return context.createCGImage(image, from: image.extent, format: .RGBA8, colorSpace: ColorSpaces.displayP3)
+    }
+
     func histogram(_ image: CIImage) -> ImageHistogram {
         let longest = 256.0 / Double(image.longSide)
         let raster = rgb(image, width: max(Int(image.extent.width * longest), 1), height: max(Int(image.extent.height * longest), 1))

@@ -74,6 +74,10 @@ enum LookLibrary {
         make("punch", "Punch", .bold, [.contrast: 22, .vibrance: 34, .clarity: 16, .blackPoint: 10]),
     ]
 
+    /// A varied handful to begin with, shown on the Home tab.
+    static let starters: [Look] = ["daylight", "portra", "teal-amber", "noir", "dusk", "forest", "faded", "punch"]
+        .compactMap { id in builtIn.first { $0.id == id } }
+
     static let adaptive: [AdaptiveLook] = [
         AdaptiveLook(id: "subject-pop", name: "Subject Pop", target: .subject,
                      adjustments: Adjustments([.exposure: 0.35, .shadows: 16, .clarity: 14, .vibrance: 12])),
