@@ -26,9 +26,10 @@ enum Exporter {
         return url
     }
 
-    /// Camera data to carry over. The pixels are already upright, so orientation is reset, and
-    /// location is left out unless asked for.
-    static func metadata(_ original: [CFString: Any], size: CGSize, includesLocation: Bool) -> [AnyHashable: Any] {
+    /// Camera data to carry over, with the user's corrections. The pixels are already upright, so
+    /// orientation is reset, and location is left out unless asked for.
+    static func metadata(_ file: [CFString: Any], edit: DetailsEdit = DetailsEdit(), size: CGSize, includesLocation: Bool) -> [AnyHashable: Any] {
+        let original = edit.applied(to: file)
         var out: [AnyHashable: Any] = [:]
         for key in [kCGImagePropertyExifDictionary, kCGImagePropertyTIFFDictionary, kCGImagePropertyExifAuxDictionary] {
             if var section = original[key] as? [CFString: Any] {

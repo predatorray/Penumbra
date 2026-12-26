@@ -39,6 +39,7 @@ is useful in the simulator.
 | Repair | Smart Erase, heal, clone, object removal, red eye |
 | Crop | Aspect ratios, straighten, auto level, vertical and horizontal perspective, rotate, flip |
 | Looks | 21 looks with an amount slider, six that first find the subject, sky or landscape, and your own saved ones |
+| Photo info | Correct the date taken, camera, lens, exposure, caption, artist and copyright; set the location on a map, by searching or from coordinates; remove any of them |
 | Library | A Home tab with recent edits and looks to start from, every photo on the device, and a Studio with everything you have edited |
 | Filters | Favorites, RAW, date and shape in both; portraits, Live, selfies, panoramas and screenshots on the device; look, black & white, retouched and masked in the Studio |
 | Everything else | Lens blur, text, drawing, versions, undo history, copy and paste of edits, batch export, RAW files |
@@ -64,6 +65,7 @@ inspector with sections, a histogram and a tool rail. Hold the photo to compare 
 | `[` and `]` | Brush size |
 | O, J | Selection overlay, clipping |
 | ⌘0, ⌘=, ⌘- | Fit, zoom in, zoom out |
+| ⌘I | Photo info |
 | ⌘E, ⌘W | Export, close |
 
 ## Your photos
@@ -74,6 +76,10 @@ the first time you use it; sharing only some photos works too.
 Opening a photo from the Device tab copies the original into Penumbra. If you close it without editing, the copy is
 removed again. Once it has an edit, a mark shows on it in the Device tab, and tapping it there reopens that edit.
 Photos you add from the picker or Files are always kept: until you edit them, they are in the Studio under Not Edited.
+
+Photo info is edited like everything else: the original file stays as it is, and the changes go into the photos you
+export. Exports leave the location out unless you switch it on. Copying and pasting edits never copies photo info.
+The map and its search come from Apple, so opening the map or searching for a place sends that request to Apple.
 
 ## Layout
 

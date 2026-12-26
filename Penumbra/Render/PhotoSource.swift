@@ -14,6 +14,8 @@ struct PhotoSource: @unchecked Sendable {
     /// Reduced copy held in memory.
     let proxy: CIImage
     let metadata: [CFString: Any]
+    /// What the file says about how the photo was taken.
+    let details: PhotoDetails
 
     var size: Point { Point(full.extent.width, full.extent.height) }
     var proxyScale: CGFloat { proxy.extent.width / full.extent.width }
@@ -46,6 +48,7 @@ struct PhotoSource: @unchecked Sendable {
 
         let source = CGImageSourceCreateWithURL(url as CFURL, nil)
         metadata = source.flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] } ?? [:]
+        details = PhotoDetails(metadata: metadata)
     }
 
     private static func usable(_ image: CIImage) -> CIImage? {
@@ -59,18 +62,5 @@ struct PhotoSource: @unchecked Sendable {
         // The RAW file's orientation is the one to trust, so any in the JPEG is left alone.
         return CIImage(data: file.subdata(in: preview.range), options: [.applyOrientationProperty: false])
             .flatMap { usable($0.oriented(forExifOrientation: Int32(preview.orientation))) }
-    }
-
-    /// "ƒ/1.8  1/250  ISO 100  26 mm", from whatever the file recorded.
-    var captureSummary: String {
-        let exif = metadata[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
-        var parts: [String] = []
-        if let f = exif[kCGImagePropertyExifFNumber] as? Double { parts.append(String(format: "ƒ/%.1f", f)) }
-        if let t = exif[kCGImagePropertyExifExposureTime] as? Double, t > 0 {
-            parts.append(t < 0.4 ? "1/\(Int((1 / t).rounded()))" : String(format: "%.1fs", t))
-        }
-        if let iso = (exif[kCGImagePropertyExifISOSpeedRatings] as? [Int])?.first { parts.append("ISO \(iso)") }
-        if let mm = exif[kCGImagePropertyExifFocalLenIn35mmFilm] as? Int { parts.append("\(mm) mm") }
-        return parts.joined(separator: "  ")
     }
 }

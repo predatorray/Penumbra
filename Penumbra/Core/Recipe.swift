@@ -52,6 +52,7 @@ struct Recipe: Codable, Equatable {
     var blur = LensBlur()
     var geometry = GeometryEdit()
     var markup = Markup()
+    var details = DetailsEdit()
 
     var isUnedited: Bool { self == Recipe() }
 
@@ -72,7 +73,7 @@ struct Recipe: Codable, Equatable {
         return ids
     }
 
-    /// Copies the look of another edit without the parts tied to that photo's content.
+    /// Copies the look of another edit without the parts tied to that photo's content, or to when and where it was taken.
     mutating func paste(_ other: Recipe, includingGeometry: Bool = false) {
         look = other.look
         global = other.global
@@ -99,7 +100,7 @@ extension MaskSource {
 }
 
 extension Recipe {
-    private enum Key: String, CodingKey { case version, look, global, heals, fixesRedEye, masks, blur, geometry, markup }
+    private enum Key: String, CodingKey { case version, look, global, heals, fixesRedEye, masks, blur, geometry, markup, details }
 
     /// Missing sections fall back to "no edit" so older files keep opening as the format grows.
     init(from decoder: Decoder) throws {
@@ -117,6 +118,7 @@ extension Recipe {
         blur = try c.decodeIfPresent(LensBlur.self, forKey: .blur) ?? LensBlur()
         geometry = try c.decodeIfPresent(GeometryEdit.self, forKey: .geometry) ?? GeometryEdit()
         markup = try c.decodeIfPresent(Markup.self, forKey: .markup) ?? Markup()
+        details = try c.decodeIfPresent(DetailsEdit.self, forKey: .details) ?? DetailsEdit()
     }
 }
 
