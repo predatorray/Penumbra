@@ -87,7 +87,6 @@ private struct PadInspector: View {
     @Bindable var model: EditorModel
     @State private var open: Set<Panel> = [.light]
     @State private var openInMask: Set<Panel> = [.light]
-    @State private var showsAllPanels = false
 
     var body: some View {
         ScrollView {
@@ -111,8 +110,6 @@ private struct PadInspector: View {
     private func block<Content: View>(@ViewBuilder _ content: () -> Content) -> some View { content().padding(18) }
 
     @ViewBuilder private var adjust: some View {
-        let disclosure = model.settings.disclosure
-        let panels = disclosure.panels(in: model.recipe, expanded: showsAllPanels)
         HistogramView(model: model).padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 6)
         HStack(spacing: 8) {
             Chip(title: "Auto", symbol: "wand.and.stars") { Task { await model.autoEnhance() } }
@@ -122,11 +119,8 @@ private struct PadInspector: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
-        ForEach(panels) { panel in
+        ForEach(Panel.allCases) { panel in
             section(panel, isModified: panel.isModified(in: model.recipe), isOpen: open.contains(panel), inMask: false)
-        }
-        if showsAllPanels || disclosure.panels(in: model.recipe, expanded: true).count > panels.count {
-            MoreButton(isExpanded: $showsAllPanels, title: "More tools").padding(.horizontal, 18).padding(.top, 8)
         }
     }
 
@@ -149,7 +143,7 @@ private struct PadInspector: View {
             }
             .padding(.leading, 18).padding(.trailing, 8)
             MaskDetail(model: model, mask: selected).padding(.horizontal, 18).padding(.bottom, 10)
-            ForEach(model.settings.disclosure.maskPanels(in: selected.adjustments)) { panel in
+            ForEach(Panel.maskable) { panel in
                 section(panel, isModified: panel.isModified(selected.adjustments), isOpen: openInMask.contains(panel), inMask: true)
             }
         }
@@ -180,10 +174,7 @@ private struct PadInspector: View {
 
     private func toggle(_ panel: Panel, inMask: Bool) {
         var set = inMask ? openInMask : open
-        if set.contains(panel) { set.remove(panel) } else {
-            set.insert(panel)
-            if panel.tier > .essential { model.settings.recordUse(of: panel) }
-        }
+        if set.contains(panel) { set.remove(panel) } else { set.insert(panel) }
         if inMask { openInMask = set } else { open = set }
     }
 }

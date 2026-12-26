@@ -259,11 +259,6 @@ final class EditorModel {
 
     func set(_ param: Param, to value: Double) { updateAdjustments { $0[param] = value } }
 
-    func finishedAdjusting(_ param: Param) {
-        commit()
-        settings.recordUse(of: param)
-    }
-
     func reset(_ param: Param) { editAdjustments("Reset \(param.spec.title)") { $0.reset([param]) } }
 
     func autoEnhance() async {
@@ -657,8 +652,7 @@ final class EditorModel {
         activeStroke = nil
         isScrubbing = false
         switch interaction {
-        case .scrub: if isTap { commit() } else { finishedAdjusting(param) }
-        case .paintMask: commit()
+        case .scrub, .paintMask: commit()
         case .paintHeal: if let stroke { Task { await heal(stroke) } }
         case .pickObject, .eraseObject:
             guard let stroke, let first = stroke.points.first else { return }

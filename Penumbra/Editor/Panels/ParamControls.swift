@@ -42,7 +42,7 @@ struct ParamRow: View {
         RowSlider(title: spec.title, value: model.adjustments[param], range: spec.range, neutral: spec.neutral,
                   format: param.format, tint: tint,
                   onBegan: { model.begin(spec.title) }, onChange: { model.set(param, to: $0) },
-                  onEnded: { model.finishedAdjusting(param) })
+                  onEnded: { model.commit() })
     }
 
     private var tint: LinearGradient? {
@@ -56,15 +56,13 @@ struct ParamRow: View {
 
 func ramp(_ colors: [Color]) -> LinearGradient { LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing) }
 
-/// Everything in one panel, as rows. Further controls stay behind "More" until wanted.
+/// Everything in one panel, as rows.
 struct PanelRows: View {
     let model: EditorModel
     let panel: Panel
     var inMask = false
-    @State private var isExpanded = false
 
     var body: some View {
-        let disclosure = model.settings.disclosure, a = model.adjustments
         VStack(alignment: .leading, spacing: 6) {
             switch panel {
             case .curve: CurvePanel(model: model)
@@ -72,33 +70,11 @@ struct PanelRows: View {
             case .grading: GradingPanel(model: model)
             case .blur: BlurPanel(model: model)
             case .light, .color, .effects, .detail, .optics:
-                ForEach(disclosure.params(for: panel, in: a, expanded: isExpanded, inMask: inMask), id: \.self) { param in
-                    ParamRow(model: model, param: param).transition(.opacity)
-                }
-                if isExpanded || disclosure.hasMore(panel, in: a, inMask: inMask) {
-                    MoreButton(isExpanded: $isExpanded)
+                ForEach(panel.params(inMask: inMask), id: \.self) { param in
+                    ParamRow(model: model, param: param)
                 }
             }
         }
-    }
-}
-
-struct MoreButton: View {
-    @Binding var isExpanded: Bool
-    var title = "More"
-
-    var body: some View {
-        Button { withAnimation(.snappy) { isExpanded.toggle() } } label: {
-            HStack(spacing: 5) {
-                Text(isExpanded ? "Less" : title)
-                Image(systemName: "chevron.down").rotationEffect(.degrees(isExpanded ? 180 : 0)).imageScale(.small)
-            }
-            .font(Theme.small)
-            .foregroundStyle(Theme.faint)
-            .frame(minHeight: 32)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(QuietButtonStyle())
     }
 }
 
@@ -109,25 +85,13 @@ struct MoreButton: View {
 struct PhoneAdjust: View {
     @Bindable var model: EditorModel
     var inMask = false
-    @State private var showsAllPanels = false
-    @State private var expanded: Set<Panel> = []
 
-    private var disclosure: Disclosure { model.settings.disclosure }
-    private var panels: [Panel] {
-        inMask ? disclosure.maskPanels(in: model.adjustments) : disclosure.panels(in: model.recipe, expanded: showsAllPanels)
-    }
+    private var panels: [Panel] { inMask ? Panel.maskable : Panel.allCases }
 
     var body: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 0) {
-                TextTabs(items: panels, title: \.title, isMarked: { inMask ? $0.isModified(model.adjustments) : $0.isModified(in: model.recipe) },
-                         selection: Binding(get: { model.panel }, set: select))
-                if !inMask, showsAllPanels || disclosure.panels(in: model.recipe, expanded: true).count > panels.count {
-                    IconButton(symbol: showsAllPanels ? "chevron.left" : "ellipsis", label: showsAllPanels ? "Fewer tools" : "More tools", size: 14) {
-                        withAnimation(.snappy) { showsAllPanels.toggle() }
-                    }
-                }
-            }
+            TextTabs(items: panels, title: \.title, isMarked: { inMask ? $0.isModified(model.adjustments) : $0.isModified(in: model.recipe) },
+                     selection: Binding(get: { model.panel }, set: { panel in withAnimation(.snappy) { settle(on: panel) } }))
             if model.panel.params.isEmpty {
                 PanelRows(model: model, panel: model.panel, inMask: inMask).padding(.horizontal, 20).padding(.bottom, 8)
             } else {
@@ -135,30 +99,23 @@ struct PhoneAdjust: View {
                 RulerDial(value: model.adjustments[model.param], range: model.param.spec.range, neutral: model.param.spec.neutral,
                           format: model.param.format, label: model.param.spec.title,
                           onBegan: { model.begin(model.param.spec.title) }, onChange: { model.set(model.param, to: $0) },
-                          onEnded: { model.finishedAdjusting(model.param) })
+                          onEnded: { model.commit() })
                     .padding(.bottom, 6)
             }
         }
         .onAppear { settle(on: model.panel) }
-        .onChange(of: panels) { settle(on: model.panel) }
-    }
-
-    private func select(_ panel: Panel) {
-        if panel.tier > .essential { model.settings.recordUse(of: panel) }
-        withAnimation(.snappy) { settle(on: panel) }
     }
 
     /// Makes sure the panel and the control in focus are ones that can be seen here.
     private func settle(on wanted: Panel) {
         let panel = panels.contains(wanted) ? wanted : .light
         if model.panel != panel { model.panel = panel }
-        let shown = disclosure.params(for: panel, in: model.adjustments, expanded: expanded.contains(panel), inMask: inMask)
+        let shown = panel.params(inMask: inMask)
         if !shown.contains(model.param), let first = shown.first { model.param = first }
     }
 
     private var strip: some View {
-        let panel = model.panel, isOpen = expanded.contains(panel)
-        let params = disclosure.params(for: panel, in: model.adjustments, expanded: isOpen, inMask: inMask)
+        let panel = model.panel
         return VStack(spacing: 6) {
             Text(model.param.spec.title).font(Theme.small).foregroundStyle(Theme.dim)
             ScrollViewReader { proxy in
@@ -170,16 +127,11 @@ struct PhoneAdjust: View {
                         if panel == .color && !inMask {
                             RoundButton(symbol: "eyedropper", label: "Pick a neutral grey") { model.beginPick(.pickWhite) }
                         }
-                        ForEach(params, id: \.self) { param in
+                        ForEach(panel.params(inMask: inMask), id: \.self) { param in
                             ParamDot(param: param, value: model.adjustments[param], isSelected: param == model.param) {
                                 withAnimation(.snappy) { model.param = param }
                             }
                             .id(param)
-                        }
-                        if isOpen || disclosure.hasMore(panel, in: model.adjustments, inMask: inMask) {
-                            RoundButton(symbol: isOpen ? "minus" : "plus", label: isOpen ? "Fewer controls" : "More controls") {
-                                withAnimation(.snappy) { if isOpen { expanded.remove(panel) } else { expanded.insert(panel) } }
-                            }
                         }
                     }
                     .padding(.horizontal, 20)

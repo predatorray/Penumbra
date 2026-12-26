@@ -23,7 +23,6 @@ struct ExportSettings: Codable, Equatable {
         }
 
         var hasQuality: Bool { self == .jpeg || self == .heic }
-        var tier: Tier { self == .tiff16 || self == .png ? .advanced : .essential }
     }
 
     enum Size: Codable, Equatable, Hashable {

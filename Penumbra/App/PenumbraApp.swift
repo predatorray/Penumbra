@@ -5,10 +5,13 @@ import UIKit
 struct PenumbraApp: App {
     @State private var store = ProjectStore()
     @State private var settings = AppSettings()
+    @State private var opening = OpeningStage.playing
 
     var body: some Scene {
         WindowGroup {
             LibraryView(store: store, settings: settings)
+                .accessibilityHidden(opening == .playing)
+                .overlay { if opening != .done { OpeningScreen(stage: $opening) } }
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
                 .task {

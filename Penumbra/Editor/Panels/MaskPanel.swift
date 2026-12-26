@@ -330,10 +330,8 @@ private struct BrushControls: View {
             }
             BrushSizeRow(model: model)
             setting("Feather", \.feather)
-            if model.settings.depth >= .advanced {
-                setting("Flow", \.flow)
-                setting("Density", \.density)
-            }
+            setting("Flow", \.flow)
+            setting("Density", \.density)
         }
     }
 

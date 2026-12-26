@@ -11,12 +11,14 @@ final class EditTests: XCTestCase {
         }
     }
 
-    func testAppleAndLightroomBasicsArePresentUpFront() {
-        // Everything in the Photos app's Adjust tab must be reachable without opening "More".
-        let basics: [Param] = [.exposure, .brilliance, .highlights, .shadows, .contrast, .brightness, .blackPoint,
-                               .saturation, .vibrance, .temperature, .tint, .sharpness, .clarity, .noiseReduction, .vignette]
-        let phone = Disclosure(depth: .essential)
-        for param in basics { XCTAssertTrue(phone.isVisible(param, in: Adjustments()), "\(param)") }
+    func testEverydayControlsLeadTheirPanel() {
+        // Everything in the Photos app's Adjust tab comes before the controls it does not have.
+        let basics: Set<Param> = [.exposure, .brilliance, .highlights, .shadows, .contrast, .brightness, .blackPoint,
+                                  .saturation, .vibrance, .temperature, .tint, .sharpness, .clarity, .noiseReduction, .vignette]
+        for panel in [Panel.light, .color, .effects, .detail] {
+            let count = panel.params.filter(basics.contains).count
+            XCTAssertTrue(panel.params.prefix(count).allSatisfy(basics.contains), "\(panel)")
+        }
     }
 
     func testValuesClampAndNeutralIsNotStored() {
@@ -85,56 +87,27 @@ final class EditTests: XCTestCase {
         XCTAssertEqual(ToneCurves().table(16).count, 48)
     }
 
-    // MARK: Disclosure
+    // MARK: Panels
 
-    func testDepthControlsWhatShows() {
-        let a = Adjustments()
-        let essential = Disclosure(depth: .essential), pro = Disclosure(depth: .pro)
-        XCTAssertFalse(essential.isVisible(.whites, in: a))
-        XCTAssertTrue(essential.isVisible(.whites, in: a, expanded: true))
-        XCTAssertFalse(essential.isVisible(.hue, in: a, expanded: true), "More opens one level at a time")
-        XCTAssertTrue(pro.isVisible(.hue, in: a))
-        XCTAssertTrue(essential.hasMore(.light, in: a))
-        XCTAssertFalse(pro.hasMore(.light, in: a))
-        XCTAssertEqual(essential.panels(in: Recipe()), [.light, .color, .effects, .detail])
-        XCTAssertEqual(pro.panels(in: Recipe()), Panel.allCases)
+    func testEverydayToolsComeBeforeSpecialistOnes() {
+        XCTAssertEqual(Panel.allCases, [.light, .color, .effects, .detail, .curve, .mixer, .blur, .grading, .optics])
+        XCTAssertEqual(Panel.light.params.suffix(2), [.whites, .blacks])
+        XCTAssertEqual(Panel.color.params.last, .hue)
     }
 
-    func testAnActiveControlIsNeverHidden() {
-        let essential = Disclosure(depth: .essential)
-        for param in Param.allCases {
-            var a = Adjustments()
-            a[param] = param.spec.range.upperBound
-            XCTAssertTrue(essential.isVisible(param, in: a), "\(param)")
+    func testShapeControlsComeAfterWhatTheyShape() throws {
+        for panel in Panel.allCases {
+            for (i, param) in panel.params.enumerated() {
+                guard let parent = param.spec.parent else { continue }
+                XCTAssertLessThan(try XCTUnwrap(panel.params.firstIndex(of: parent), "\(param)"), i, "\(param)")
+            }
         }
-        var recipe = Recipe()
-        recipe.global.grading.shadows.saturation = 20
-        XCTAssertTrue(essential.panels(in: recipe).contains(.grading))
     }
 
-    func testShapeControlsWaitForTheirParent() {
-        let pro = Disclosure(depth: .pro)
-        XCTAssertFalse(pro.isVisible(.vignetteFeather, in: Adjustments()))
-        XCTAssertTrue(pro.isVisible(.vignetteFeather, in: Adjustments([.vignette: -10])))
-    }
-
-    func testFrequentUsePromotesThenFades() {
-        var log = UsageLog()
-        let start = Date(timeIntervalSince1970: 1_000_000)
-        for i in 0..<5 { log.record(Param.whites.rawValue, at: start.addingTimeInterval(Double(i) * 60)) }
-        let later = Disclosure(depth: .essential, usage: log, now: start.addingTimeInterval(3600))
-        XCTAssertTrue(later.isVisible(.whites, in: Adjustments()))
-        let muchLater = Disclosure(depth: .essential, usage: log, now: start.addingTimeInterval(60 * 24 * 3600))
-        XCTAssertFalse(muchLater.isVisible(.whites, in: Adjustments()))
-    }
-
-    func testPromotionNeverReordersControls() {
-        var log = UsageLog()
-        let now = Date()
-        for _ in 0..<9 { log.record(Param.blacks.rawValue, at: now) }
-        let shown = Disclosure(depth: .essential, usage: log, now: now).params(for: .light, in: Adjustments())
-        XCTAssertEqual(shown, Panel.light.params.filter(shown.contains))
-        XCTAssertEqual(shown.last, .blacks)
+    func testMasksListOnlyWhatWorksInsideThem() {
+        XCTAssertEqual(Panel.maskable, [.light, .color, .effects, .detail, .curve, .mixer, .grading])
+        XCTAssertEqual(Panel.effects.params(inMask: true), [.clarity, .texture, .dehaze, .drama, .glow])
+        XCTAssertEqual(Panel.effects.params(inMask: false), Panel.effects.params)
     }
 
     // MARK: History
