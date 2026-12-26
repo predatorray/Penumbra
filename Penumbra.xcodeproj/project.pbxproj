@@ -1,0 +1,507 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		1E7E5B5C9C36BC557C6556E5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 72B7DBB6AEBF11DADF030600 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CB4FD0F81B39E13FD910E917;
+			remoteInfo = Penumbra;
+		};
+		26F9F994FFBB0FBE56A010ED /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 72B7DBB6AEBF11DADF030600 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CB4FD0F81B39E13FD910E917;
+			remoteInfo = Penumbra;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		C7E87F38FC18FBB2B7754326 /* Penumbra.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Penumbra.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9C3B64EA5595E735874E1749 /* PenumbraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PenumbraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3663E333FF80E9C7F775432 /* PenumbraUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PenumbraUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8A67CAC26476F68D687AEF3C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Support/Info.plist; sourceTree = "<group>"; };
+		11C4312FD731E9C20B2513D5 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		C07CB7E2BF9721E95A447854 /* Penumbra */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Penumbra;
+			sourceTree = "<group>";
+		};
+		B8A88BD43DBBB4CF74A67445 /* Tests/AppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests/AppTests;
+			sourceTree = "<group>";
+		};
+		E2D91A82743223BB0098AED3 /* Tests/UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests/UITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A1E103A59A9DB0D2B143822A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5D8CDCE5BB88361610978B83 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		118B8425DE837BACB8C2A6AD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4E731F03A73687C9C4BBE4EF = {
+			isa = PBXGroup;
+			children = (
+				11C4312FD731E9C20B2513D5 /* README.md */,
+				C07CB7E2BF9721E95A447854 /* Penumbra */,
+				B8A88BD43DBBB4CF74A67445 /* Tests/AppTests */,
+				E2D91A82743223BB0098AED3 /* Tests/UITests */,
+				8A67CAC26476F68D687AEF3C /* Info.plist */,
+				BF9E889C5CA9B250744541C6 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		BF9E889C5CA9B250744541C6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C7E87F38FC18FBB2B7754326 /* Penumbra.app */,
+				9C3B64EA5595E735874E1749 /* PenumbraTests.xctest */,
+				A3663E333FF80E9C7F775432 /* PenumbraUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		CB4FD0F81B39E13FD910E917 /* Penumbra */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ADFA7A6E6A46E35AF62795D2 /* Build configuration list for PBXNativeTarget "Penumbra" */;
+			buildPhases = (
+				A9F7FE288478DC5A6BE00567 /* Sources */,
+				A1E103A59A9DB0D2B143822A /* Frameworks */,
+				86D379E2E953B9909A1563B0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C07CB7E2BF9721E95A447854 /* Penumbra */,
+			);
+			name = Penumbra;
+			productName = Penumbra;
+			productReference = C7E87F38FC18FBB2B7754326 /* Penumbra.app */;
+			productType = "com.apple.product-type.application";
+		};
+		8370D78AF12CBF93B328A666 /* PenumbraTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E05D8AE6A5912FAA5184C928 /* Build configuration list for PBXNativeTarget "PenumbraTests" */;
+			buildPhases = (
+				05CE3FC0592CAE45E9D8F164 /* Sources */,
+				5D8CDCE5BB88361610978B83 /* Frameworks */,
+				34A2713A009476BD20EB8FB1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A446E0462156D67FA1B85099 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B8A88BD43DBBB4CF74A67445 /* Tests/AppTests */,
+			);
+			name = PenumbraTests;
+			productName = PenumbraTests;
+			productReference = 9C3B64EA5595E735874E1749 /* PenumbraTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7BC2A0202878FFA7B9D0E0F6 /* PenumbraUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5072364D0776BE9307A35913 /* Build configuration list for PBXNativeTarget "PenumbraUITests" */;
+			buildPhases = (
+				3B106AA8AB4D80FABF54AFB3 /* Sources */,
+				118B8425DE837BACB8C2A6AD /* Frameworks */,
+				CCC63D67B3C5734A33419AA1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DD122F88B03FF3506E6C2DD1 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				E2D91A82743223BB0098AED3 /* Tests/UITests */,
+			);
+			name = PenumbraUITests;
+			productName = PenumbraUITests;
+			productReference = A3663E333FF80E9C7F775432 /* PenumbraUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		72B7DBB6AEBF11DADF030600 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					CB4FD0F81B39E13FD910E917 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					8370D78AF12CBF93B328A666 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = CB4FD0F81B39E13FD910E917;
+					};
+					7BC2A0202878FFA7B9D0E0F6 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = CB4FD0F81B39E13FD910E917;
+					};
+				};
+			};
+			buildConfigurationList = 209B6CA3B094626A0E254FF9 /* Build configuration list for PBXProject "Penumbra" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 4E731F03A73687C9C4BBE4EF;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BF9E889C5CA9B250744541C6 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				CB4FD0F81B39E13FD910E917 /* Penumbra */,
+				8370D78AF12CBF93B328A666 /* PenumbraTests */,
+				7BC2A0202878FFA7B9D0E0F6 /* PenumbraUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		86D379E2E953B9909A1563B0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		34A2713A009476BD20EB8FB1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CCC63D67B3C5734A33419AA1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A9F7FE288478DC5A6BE00567 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		05CE3FC0592CAE45E9D8F164 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3B106AA8AB4D80FABF54AFB3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A446E0462156D67FA1B85099 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CB4FD0F81B39E13FD910E917 /* Penumbra */;
+			targetProxy = 1E7E5B5C9C36BC557C6556E5 /* PBXContainerItemProxy */;
+		};
+		DD122F88B03FF3506E6C2DD1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CB4FD0F81B39E13FD910E917 /* Penumbra */;
+			targetProxy = 26F9F994FFBB0FBE56A010ED /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		AFD34273B5B5B888DA0DDB71 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		667C399902C22FB222F85AFC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		CFEA14A6E92D4B263C1E1D9B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				COREML_CODEGEN_LANGUAGE = None;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Support/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Penumbra;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penumbra saves your finished photos to your library.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				MTLLINKER_FLAGS = "-cikernel";
+				MTL_COMPILER_FLAGS = "-fcikernel";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.predatorray.penumbra;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1B4F43C72A9875CCCC7AD3FA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				COREML_CODEGEN_LANGUAGE = None;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Support/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Penumbra;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penumbra saves your finished photos to your library.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				MTLLINKER_FLAGS = "-cikernel";
+				MTL_COMPILER_FLAGS = "-fcikernel";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.predatorray.penumbra;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		46E522A03BEE7E684EB4C3B6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.predatorray.penumbra.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Penumbra.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Penumbra";
+			};
+			name = Debug;
+		};
+		910750A468D199EA9E986EF9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.predatorray.penumbra.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Penumbra.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Penumbra";
+			};
+			name = Release;
+		};
+		8BE8CEB674E687E260313ACD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.predatorray.penumbra.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Penumbra;
+			};
+			name = Debug;
+		};
+		776B48CE19390C25991DECCD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.predatorray.penumbra.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Penumbra;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		209B6CA3B094626A0E254FF9 /* Build configuration list for PBXProject "Penumbra" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AFD34273B5B5B888DA0DDB71 /* Debug */,
+				667C399902C22FB222F85AFC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		ADFA7A6E6A46E35AF62795D2 /* Build configuration list for PBXNativeTarget "Penumbra" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CFEA14A6E92D4B263C1E1D9B /* Debug */,
+				1B4F43C72A9875CCCC7AD3FA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E05D8AE6A5912FAA5184C928 /* Build configuration list for PBXNativeTarget "PenumbraTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				46E522A03BEE7E684EB4C3B6 /* Debug */,
+				910750A468D199EA9E986EF9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5072364D0776BE9307A35913 /* Build configuration list for PBXNativeTarget "PenumbraUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8BE8CEB674E687E260313ACD /* Debug */,
+				776B48CE19390C25991DECCD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = 72B7DBB6AEBF11DADF030600 /* Project object */;
+}

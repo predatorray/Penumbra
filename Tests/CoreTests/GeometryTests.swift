@@ -127,4 +127,66 @@ final class GeometryTests: XCTestCase {
             }
         }
     }
+
+    func testCropPlacementMatchesTheTransform() {
+        for g in samples() {
+            let crop = g.effectiveCrop(source: photo), frame = g.fullFrame(source: photo)
+            let place = g.placement(of: crop, in: frame, source: photo)
+            assertEqual((place.min + place.max) / 2, Point(0.5, 0.5), accuracy: 1e-9)
+            // The same photo pixel must land on the crop's corner whichever way it is computed.
+            let pixel = g.transform(source: photo).inverse.apply(Point(0, 0))
+            let inFrame = g.transform(source: photo, frame: frame).apply(pixel) / (frame.size * g.orientedSize(photo))
+            assertEqual(inFrame, place.min, accuracy: 1e-6)
+        }
+    }
+
+    func testMovingACropFollowsTheFinger() {
+        var g = GeometryEdit()
+        g.straighten = 20
+        let start = CropBox(size: Point(0.3, 0.3)), frame = g.fullFrame(source: photo)
+        let before = g.placement(of: start, in: frame, source: photo)
+        let after = g.placement(of: g.moved(start, by: Point(120, 0), source: photo), in: frame, source: photo)
+        XCTAssertEqual(after.min.y, before.min.y, accuracy: 1e-9)
+        XCTAssertEqual((after.min.x - before.min.x) * frame.size.x * photo.x, 120, accuracy: 1e-6)
+    }
+
+    // MARK: Viewport
+
+    func testZoomKeepsTheAnchorStill() {
+        var v = Viewport(view: Point(800, 600), content: Point(4000, 3000))
+        let anchor = Point(500, 250), held = v.toContent(anchor)
+        v.zoom(by: 3, around: anchor)
+        assertEqual(v.toContent(anchor), held, accuracy: 1e-9)
+        assertEqual(v.toContent(v.toView(Point(0.3, 0.7))), Point(0.3, 0.7), accuracy: 1e-9)
+        v.pan(by: Point(1e6, -1e6))
+        XCTAssertGreaterThan(v.visible.max.x, 0.1, "the photo cannot be lost off screen")
+        v.fit()
+        XCTAssertTrue(v.isFitted)
+        assertEqual(v.toView(Point(0.5, 0.5)), Point(400, 300))
+    }
+
+    func testDoubleTapGoesToActualPixels() {
+        var v = Viewport(view: Point(800, 600), content: Point(4000, 3000))
+        v.toggleActualSize(around: Point(400, 300), displayScale: 2)
+        XCTAssertEqual(v.scale * 2, 1, accuracy: 1e-9)
+        v.toggleActualSize(around: Point(400, 300), displayScale: 2)
+        XCTAssertTrue(v.isFitted)
+    }
+
+    func testPhotoAndOutputPointsAreInverse() {
+        for g in samples() {
+            let p = Point(0.4, 0.55)
+            assertEqual(g.photoPoint(fromOutput: g.outputPoint(fromPhoto: p, source: photo), source: photo), p, accuracy: 1e-8)
+        }
+    }
+
+    func testWhiteBalanceEyedropperNeutralises() {
+        let sample = SIMD3(0.42, 0.33, 0.24)
+        let wb = WhiteBalance.neutralising(sample)!
+        let out = sample * WhiteBalance.gains(temperature: wb.temperature, tint: wb.tint)
+        XCTAssertEqual(out.x, out.y, accuracy: 1e-9)
+        XCTAssertEqual(out.y, out.z, accuracy: 1e-9)
+        XCTAssertLessThan(wb.temperature, 0, "a warm cast needs cooling")
+        XCTAssertNil(WhiteBalance.neutralising(SIMD3(0, 0.1, 0.1)))
+    }
 }

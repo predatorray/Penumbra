@@ -47,6 +47,7 @@ struct Recipe: Codable, Equatable {
     var look: AppliedLook?
     var global = Adjustments()
     var heals: [HealStroke] = []
+    var fixesRedEye = false
     var masks: [Mask] = []
     var blur = LensBlur()
     var geometry = GeometryEdit()
@@ -62,7 +63,7 @@ struct Recipe: Codable, Equatable {
 
     /// Files this recipe needs alongside it.
     var referencedFiles: Set<String> {
-        var ids = Set(heals.compactMap(\.patchID))
+        var ids = Set(heals.compactMap(\.patchID)).union(heals.compactMap(\.areaID))
         for mask in masks {
             for component in mask.components {
                 if case .detected(let detected) = component.source { ids.insert(detected.rasterID) }
@@ -98,7 +99,7 @@ extension MaskSource {
 }
 
 extension Recipe {
-    private enum Key: String, CodingKey { case version, look, global, heals, masks, blur, geometry, markup }
+    private enum Key: String, CodingKey { case version, look, global, heals, fixesRedEye, masks, blur, geometry, markup }
 
     /// Missing sections fall back to "no edit" so older files keep opening as the format grows.
     init(from decoder: Decoder) throws {
@@ -111,6 +112,7 @@ extension Recipe {
         look = try c.decodeIfPresent(AppliedLook.self, forKey: .look)
         global = try c.decodeIfPresent(Adjustments.self, forKey: .global) ?? Adjustments()
         heals = try c.decodeIfPresent([HealStroke].self, forKey: .heals) ?? []
+        fixesRedEye = try c.decodeIfPresent(Bool.self, forKey: .fixesRedEye) ?? false
         masks = try c.decodeIfPresent([Mask].self, forKey: .masks) ?? []
         blur = try c.decodeIfPresent(LensBlur.self, forKey: .blur) ?? LensBlur()
         geometry = try c.decodeIfPresent(GeometryEdit.self, forKey: .geometry) ?? GeometryEdit()

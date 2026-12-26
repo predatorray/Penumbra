@@ -1,6 +1,7 @@
 #!/bin/bash
 # Downloads the segmentation and depth models into Penumbra/Models (about 145 MB, Apache 2.0).
-# The app builds and runs without them; the features that need them fall back or stay hidden.
+# The app builds and runs without them: object selection falls back to a simpler method, and the sky,
+# landscape and depth tools report that their model is missing.
 # Every file is pinned to a revision and checked against Scripts/models.txt. Safe to run again.
 set -euo pipefail
 cd "$(dirname "$0")/.."

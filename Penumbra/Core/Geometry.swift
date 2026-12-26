@@ -270,6 +270,20 @@ struct GeometryEdit: Codable, Equatable {
         return CropBox(center: crop.center, size: half * 2 / size)
     }
 
+    /// Where a crop sits inside a frame, 0-1 from the frame's top left. Both share the current angle.
+    func placement(of box: CropBox, in frame: CropBox, source: Point) -> (min: Point, max: Point) {
+        let size = orientedSize(source), frameSize = frame.size * size
+        let shift = Homography.rotation(degrees: straighten).apply((box.center - frame.center) * size)
+        let center = shift / frameSize + 0.5, half = box.size / frame.size / 2
+        return (center - half, center + half)
+    }
+
+    /// Slides a crop by an on-screen amount in photo pixels, stopping at the photo's edge.
+    func moved(_ box: CropBox, by delta: Point, source: Point) -> CropBox {
+        let shift = Homography.rotation(degrees: -straighten).apply(delta) / orientedSize(source)
+        return limited(from: box, to: CropBox(center: box.center + shift, size: box.size), source: source)
+    }
+
     // MARK: Actions
 
     /// Quarter turn clockwise. The crop turns with the photo.

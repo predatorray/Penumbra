@@ -31,6 +31,8 @@ struct HealStroke: Codable, Equatable, Identifiable {
     var id = UUID()
     var mode = Mode.erase
     var stroke: BrushStroke
+    /// A detected object to remove, used in place of the stroke. Names a mask bitmap.
+    var areaID: String?
     /// Where heal and clone read from, relative to the stroke, in photo fractions.
     var sourceOffset: Point?
     var opacity = 1.0
