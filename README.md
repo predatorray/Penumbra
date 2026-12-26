@@ -39,6 +39,8 @@ is useful in the simulator.
 | Repair | Smart Erase, heal, clone, object removal, red eye |
 | Crop | Aspect ratios, straighten, auto level, vertical and horizontal perspective, rotate, flip |
 | Looks | 21 looks with an amount slider, six that first find the subject, sky or landscape, and your own saved ones |
+| Library | A Home tab with recent edits and looks to start from, every photo on the device, and a Studio with everything you have edited |
+| Filters | Favorites, RAW, date and shape in both; portraits, Live, selfies, panoramas and screenshots on the device; look, black & white, retouched and masked in the Studio |
 | Everything else | Lens blur, text, drawing, versions, undo history, copy and paste of edits, batch export, RAW files |
 
 ## How tools appear
@@ -63,6 +65,15 @@ inspector with sections, a histogram and a tool rail. Hold the photo to compare 
 | O, J | Selection overlay, clipping |
 | ⌘0, ⌘=, ⌘- | Fit, zoom in, zoom out |
 | ⌘E, ⌘W | Export, close |
+
+## Your photos
+
+Home and the photo picker work without any permission. The Device tab needs access to your photo library and asks
+the first time you use it; sharing only some photos works too.
+
+Opening a photo from the Device tab copies the original into Penumbra. If you close it without editing, the copy is
+removed again. Once it has an edit, a mark shows on it in the Device tab, and tapping it there reopens that edit.
+Photos you add from the picker or Files are always kept: until you edit them, they are in the Studio under Not Edited.
 
 ## Layout
 

@@ -17,8 +17,32 @@ final class ScreenshotTests: XCTestCase {
 
         let photo = app.buttons["Demo"].firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 20))
-        keep("Library", app)
-        photo.tap()
+        // The looks are rendered one after the other.
+        Thread.sleep(forTimeInterval: 8)
+        keep("Home", app)
+
+        app.buttons["Device"].firstMatch.tap()
+        let allow = app.buttons["Allow Access"].firstMatch
+        if allow.waitForExistence(timeout: 5) {
+            keep("Device before access", app)
+            allow.tap()
+            // The system asks from another process, and its wording changes between versions.
+            let answers = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
+            let yes = answers.matching(NSPredicate(format: "label BEGINSWITH 'Allow Full Access' OR label BEGINSWITH 'Allow Access to All'")).firstMatch
+            if yes.waitForExistence(timeout: 10) { yes.tap() }
+        }
+        XCTAssertTrue(app.buttons["Favorites"].firstMatch.waitForExistence(timeout: 20), "filters show once access is given")
+        Thread.sleep(forTimeInterval: 3)
+        keep("Device", app)
+
+        app.buttons["Studio"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["All Edits"].firstMatch.waitForExistence(timeout: 10))
+        keep("Studio", app)
+        // The Home tab has a button for the same photo, out of sight by now.
+        guard let tile = app.buttons.matching(NSPredicate(format: "label == 'Demo'")).allElementsBoundByIndex.first(where: \.isHittable) else {
+            return XCTFail("The demo photo is not in the Studio")
+        }
+        tile.tap()
         XCTAssertTrue(app.buttons["Undo"].firstMatch.waitForExistence(timeout: 20))
         for tool in ["Adjust", "Looks", "Crop", "Heal", "Mask"] {
             // The keyboard shortcuts are invisible buttons with the same names.

@@ -287,9 +287,7 @@ actor PhotoRenderer {
         guard let still = rasterize(photo) else { return [:] }
         var out: [String: CGImage] = [:]
         for look in looks {
-            let a = look.adjustments.adding(base.global)
-            let image = RenderPipeline.finish(RenderPipeline.apply(a, to: still), a, markup: nil)
-            out[look.id] = io.context.createCGImage(image, from: image.extent, format: .RGBA8, colorSpace: ColorSpaces.displayP3)
+            out[look.id] = io.preview(look.adjustments.adding(base.global), on: still)
         }
         return out
     }
