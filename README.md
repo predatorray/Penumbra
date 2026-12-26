@@ -43,15 +43,10 @@ is useful in the simulator.
 
 ## How tools appear
 
-There are three depths: Essential, Advanced and Pro. An iPhone starts at Essential and an iPad at Advanced;
-the ••• menu changes it. Four rules decide what is on screen (`Penumbra/Core/Disclosure.swift`):
+Every tool is always on screen. Order does the sorting (`Penumbra/Core/Panel.swift`): everyday panels and
+controls come first, specialist ones such as grading, optics and vignette feather come last. The order never changes.
 
-1. Controls up to the chosen depth are shown. "More" reveals one further level.
-2. A control that is changing the photo is always shown.
-3. An advanced control you use often gets promoted, and drifts back if you stop.
-4. Controls that only shape another one, such as vignette feather, wait until that one is in use.
-
-The order never changes.
+Inside a mask, only the controls that work there are listed.
 
 On iPhone you adjust one thing at a time with a dial, or by dragging sideways on the photo. On iPad there is an
 inspector with sections, a histogram and a tool rail. Hold the photo to compare it with the original.
@@ -71,7 +66,7 @@ inspector with sections, a histogram and a tool rail. Hold the photo to compare 
 
 ## Layout
 
-- `Penumbra/Core`: recipes, masks, curves, geometry, brush and healing maths, disclosure rules. Plain Swift, also
+- `Penumbra/Core`: recipes, masks, curves, geometry, brush and healing maths, panel order. Plain Swift, also
   built as a package so its tests run anywhere.
 - `Penumbra/Render`: the Core Image graph. All shader maths is in `PenumbraMath.h`; `Kernels.metal` only wraps it.
 - `Penumbra/AI`: detection, object selection, depth and inpainting.
