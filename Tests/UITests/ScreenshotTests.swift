@@ -20,7 +20,8 @@ final class ScreenshotTests: XCTestCase {
             guard let button = app.buttons.matching(NSPredicate(format: "label == %@", tool))
                 .allElementsBoundByIndex.first(where: \.isHittable) else { XCTFail("No \(tool) button"); continue }
             if !button.isSelected { button.tap() }
-            Thread.sleep(forTimeInterval: 1.5)
+            // Every look is rendered for its thumbnail, which is slow in the simulator.
+            Thread.sleep(forTimeInterval: tool == "Looks" ? 15 : 1.5)
             keep(tool, app)
         }
     }

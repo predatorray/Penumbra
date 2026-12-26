@@ -8,7 +8,7 @@ struct HealPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 ForEach(HealStroke.Mode.allCases, id: \.self) { mode in
-                    Chip(title: mode.title, symbol: isCompact ? nil : mode.symbol, isOn: model.healMode == mode) {
+                    Chip(title: mode.title, isOn: model.healMode == mode) {
                         model.cancelPick()
                         model.healMode = mode
                     }

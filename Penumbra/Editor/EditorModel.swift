@@ -300,7 +300,14 @@ final class EditorModel {
     func loadLookPreviews() async {
         let none = Look(id: "none", name: "None", group: .natural, adjustments: Adjustments())
         let looks = [none] + settings.savedLooks + LookLibrary.builtIn
-        lookPreviews = await renderer?.lookPreviews(looks, recipe: recipe, longSide: 180) ?? [:]
+        guard let renderer else { return }
+        // A few at a time, so the first ones show at once and edits can render in between.
+        for start in stride(from: 0, to: looks.count, by: 4) {
+            let some = Array(looks[start..<min(start + 4, looks.count)])
+            let images = await renderer.lookPreviews(some, recipe: recipe, longSide: 180)
+            if Task.isCancelled { return }
+            lookPreviews.merge(images) { $1 }
+        }
     }
 
     // MARK: Masks

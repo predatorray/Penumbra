@@ -100,6 +100,12 @@ final class RenderTests: XCTestCase {
         XCTAssertEqual(luma(result[48, 30]), luma(base[48, 30]), accuracy: 0.01)
     }
 
+    func testEveryLookHasAPreview() async throws {
+        let renderer = try renderer()
+        let previews = await renderer.lookPreviews(LookLibrary.builtIn, recipe: Recipe(), longSide: 180)
+        XCTAssertEqual(Set(previews.keys), Set(LookLibrary.builtIn.map(\.id)))
+    }
+
     func testRotationTurnsClockwise() async throws {
         let renderer = try renderer()
         var recipe = Recipe()

@@ -17,7 +17,7 @@ struct LooksPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             if isCompact { strip } else { grid }
         }
-        .task(id: model.recipe.heals.count) { await model.loadLookPreviews() }
+        .task(id: model.isReady ? model.recipe.heals.count : -1) { await model.loadLookPreviews() }
         .alert("Save Look", isPresented: $isNaming) {
             TextField("Name", text: $name)
             Button("Save") { model.saveLook(named: name.isEmpty ? "My Look" : name) }
