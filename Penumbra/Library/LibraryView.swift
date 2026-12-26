@@ -254,17 +254,22 @@ private struct ProjectTile: View {
 
 /// The app's mark: a disc passing from light through its soft edge into shadow.
 struct PenumbraMark: View {
+    /// 0 is all in shadow, 1 is the finished mark.
+    var light: Double = 1
+
     var body: some View {
         GeometryReader { geo in
             let s = geo.size.width
+            // At this distance the whole disc is just past the gradient's last stop.
+            let shift = (1 - light) * 0.75
             Circle()
                 .fill(LinearGradient(stops: [
                     .init(color: Color(red: 1, green: 0.95, blue: 0.86), location: 0.12),
                     .init(color: Theme.accent, location: 0.4),
                     .init(color: Color(red: 0.42, green: 0.25, blue: 0.16), location: 0.62),
                     .init(color: Color(white: 0.1), location: 0.86),
-                ], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .shadow(color: Theme.accent.opacity(0.35), radius: s * 0.22, x: -s * 0.07, y: -s * 0.07)
+                ], startPoint: UnitPoint(x: -shift, y: -shift), endPoint: UnitPoint(x: 1 - shift, y: 1 - shift)))
+                .shadow(color: Theme.accent.opacity(0.35 * light), radius: s * 0.22, x: -s * 0.07, y: -s * 0.07)
         }
         .accessibilityHidden(true)
     }

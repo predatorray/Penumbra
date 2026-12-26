@@ -10,6 +10,11 @@ final class ScreenshotTests: XCTestCase {
         app.launchArguments = ["-demo"]
         app.launch()
 
+        // It may already be gone by the time the app counts as launched.
+        let opening = app.descendants(matching: .any)["Opening"].firstMatch
+        if opening.exists { keep("Opening", app) }
+        XCTAssertTrue(opening.waitForNonExistence(timeout: 20))
+
         let photo = app.buttons["Demo"].firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 20))
         keep("Library", app)
