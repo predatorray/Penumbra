@@ -9,7 +9,6 @@ struct ExportSheet: View {
     let render: (ExportSettings) async throws -> [URL]
 
     @State private var isWorking = false
-    @State private var showsMore = false
     @State private var shared: SharedFiles?
     @State private var status: String?
     @State private var failure: String?
@@ -25,7 +24,7 @@ struct ExportSheet: View {
             Form {
                 Section {
                     Picker("Format", selection: $settings.export.format) {
-                        ForEach(formats, id: \.self) { Text($0.title).tag($0) }
+                        ForEach(ExportSettings.Format.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     Picker("Size", selection: $settings.export.size) {
                         ForEach(ExportSettings.Size.presets, id: \.self) { Text($0.title).tag($0) }
@@ -40,15 +39,11 @@ struct ExportSheet: View {
                         }
                     }
                 }
-                if showsMore {
-                    Section {
-                        Picker("Color profile", selection: $settings.export.profile) {
-                            ForEach(ExportSettings.ColorProfile.allCases, id: \.self) { Text($0.title).tag($0) }
-                        }
-                        Toggle("Include location", isOn: $settings.export.includesLocation).tint(Theme.accent)
+                Section {
+                    Picker("Color profile", selection: $settings.export.profile) {
+                        ForEach(ExportSettings.ColorProfile.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
-                } else {
-                    MoreButton(isExpanded: $showsMore).listRowBackground(Color.clear)
+                    Toggle("Include location", isOn: $settings.export.includesLocation).tint(Theme.accent)
                 }
                 Section {
                     Button { run { try await save($0) } } label: { action("Save to Photos", "square.and.arrow.down") }
@@ -67,13 +62,9 @@ struct ExportSheet: View {
                 ToolbarItem(placement: .cancellationAction) { if isWorking { ProgressView() } }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.fraction(0.65), .large])
         .sheet(item: $shared) { ShareSheet(urls: $0.urls) }
         .interactiveDismissDisabled(isWorking)
-    }
-
-    private var formats: [ExportSettings.Format] {
-        ExportSettings.Format.allCases.filter { $0.tier <= settings.depth || showsMore || $0 == settings.export.format }
     }
 
     private func action(_ title: String, _ symbol: String) -> some View {

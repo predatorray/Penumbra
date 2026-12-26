@@ -151,12 +151,6 @@ struct EditorMenu: View {
             }
             Section {
                 Toggle("Show Clipping", systemImage: "exclamationmark.triangle", isOn: $model.showsClipping)
-                Picker(selection: Bindable(model.settings).depth) {
-                    ForEach(Tier.allCases, id: \.self) { Text($0.title).tag($0) }
-                } label: {
-                    Label("Tools Shown", systemImage: "square.stack.3d.up")
-                }
-                .pickerStyle(.menu)
             }
             Section {
                 Button("Revert to Original", systemImage: "arrow.uturn.backward.circle", role: .destructive) { confirmsRevert = true }
