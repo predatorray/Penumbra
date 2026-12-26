@@ -271,7 +271,7 @@ actor PhotoRenderer {
         let image = picture(RenderJob(recipe: recipe, markup: markup), photo: basePhoto(recipe, full: false), scale: source.proxyScale)
         return io.context.jpegRepresentation(of: image.scaled(by: min(longSide / image.longSide, 1)).integral,
                                              colorSpace: ColorSpaces.displayP3,
-                                             options: [.compressionQuality: 0.82])
+                                             options: [.lossyQuality: 0.82])
     }
 
     /// Small previews of each look, for the strip.

@@ -16,7 +16,8 @@ struct PenumbraApp: App {
                     DemoPhoto.addIfAsked(to: store)
                     #endif
                     // The larger models are only worth keeping while there is room for them.
-                    for await _ in NotificationCenter.default.notifications(named: UIApplication.didReceiveMemoryWarningNotification) {
+                    let warnings = NotificationCenter.default.notifications(named: UIApplication.didReceiveMemoryWarningNotification)
+                    for await _ in warnings.map({ _ in () }) {
                         await ModelLibrary.shared.unloadAll()
                     }
                 }

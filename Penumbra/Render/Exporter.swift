@@ -10,7 +10,7 @@ enum Exporter {
         let url = folder.appendingPathComponent(safeName.isEmpty ? "Photo" : safeName).appendingPathExtension(settings.format.fileExtension)
         try? FileManager.default.removeItem(at: url)
         let space = settings.profile == .sRGB ? ColorSpaces.sRGB : ColorSpaces.displayP3
-        let quality: [CIImageRepresentationOption: Any] = [.compressionQuality: settings.quality]
+        let quality: [CIImageRepresentationOption: Any] = [.lossyQuality: settings.quality]
         switch settings.format {
         case .jpeg: try context.writeJPEGRepresentation(of: image, to: url, colorSpace: space, options: quality)
         case .heic:
@@ -58,4 +58,9 @@ enum Exporter {
             "Penumbra can't add to your photo library. Allow it in Settings, or save to Files instead."
         }
     }
+}
+
+extension CIImageRepresentationOption {
+    /// Core Image takes ImageIO's quality key but has no name of its own for it.
+    static let lossyQuality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
 }
