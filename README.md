@@ -7,15 +7,11 @@ The penumbra is the soft edge between light and shadow. It is also what a feathe
 
 ## Status
 
-This is an early version, and no part of the app has been compiled with Xcode yet. It was written on Linux,
-where these checks pass:
+This is an early version. It builds with Xcode, and CI runs its tests on iPhone and iPad simulators. It has not
+been tried on a real iPhone, iPad or Mac yet.
 
-- the editing core (`Penumbra/Core`) builds, and its 53 tests pass;
-- the shader maths runs on the CPU against numeric checks and test photos;
-- the app sources type-check against hand-written stand-ins for Apple's frameworks.
-
-Expect to fix some build errors on the first run. `Tests/AppTests` covers what Linux can't: loading the Metal
-kernels, which way up the canvas draws, whether an export matches the preview, and the Core ML models.
+The simulator runs the AI models on the CPU, because its graphics path returned blank results for object
+selection. How well they run on Apple's own chips still has to be checked on a device.
 
 ## Run it
 
