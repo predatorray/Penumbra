@@ -36,6 +36,7 @@ struct EditorView: View {
             switch sheet {
             case .export: ExportSheet(title: "Export", settings: model.settings) { [try await model.export($0)] }
             case .versions: VersionsSheet(model: model)
+            case .details: DetailsSheet(model: model)
             }
         }
         .onChange(of: scenePhase) { _, phase in if phase == .background { Task { await model.saveNow() } } }
@@ -48,7 +49,7 @@ struct EditorView: View {
 }
 
 enum EditorSheet: String, Identifiable {
-    case export, versions
+    case export, versions, details
     var id: String { rawValue }
 }
 
@@ -152,6 +153,7 @@ struct EditorMenu: View {
                 Button("Versions", systemImage: "clock.arrow.circlepath") { sheet = .versions }
             }
             Section {
+                Button("Photo Info", systemImage: "info.circle") { sheet = .details }
                 Toggle("Show Clipping", systemImage: "exclamationmark.triangle", isOn: $model.showsClipping)
             }
             Section {
@@ -212,6 +214,7 @@ struct EditorShortcuts: View {
             key("Selection Overlay", "o", []) { if model.selectedMaskID != nil { model.showsOverlay.toggle() } }
             key("Smaller Brush", "[", []) { model.brushSize = max(model.brushSize / 1.2, 6) }
             key("Larger Brush", "]", []) { model.brushSize = min(model.brushSize * 1.2, 160) }
+            key("Photo Info", "i") { if model.isReady { sheet = .details } }
             key("Clipping", "j", []) { model.showsClipping.toggle() }
             ForEach(Array(Tool.allCases.enumerated()), id: \.element) { i, tool in
                 key(tool.title, KeyEquivalent(Character("\(i + 1)")), [.command]) { model.tool = tool }

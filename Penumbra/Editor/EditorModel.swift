@@ -108,7 +108,9 @@ final class EditorModel {
     }
 
     var photoSize: Point { renderer?.source.size ?? Point(1, 1) }
-    var captureSummary: String { renderer?.source.captureSummary ?? "" }
+    /// What the file says about how the photo was taken, before any corrections.
+    var originalDetails: PhotoDetails { renderer?.source.details ?? PhotoDetails() }
+    var captureSummary: String { recipe.details.applied(to: originalDetails).summary }
 
     // MARK: Opening and closing
 

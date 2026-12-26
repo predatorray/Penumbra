@@ -56,6 +56,22 @@ final class ScreenshotTests: XCTestCase {
             Thread.sleep(forTimeInterval: tool == "Looks" ? 15 : 1.5)
             keep(tool, app)
         }
+
+        app.buttons["More"].firstMatch.tap()
+        let info = app.buttons.matching(NSPredicate(format: "label == 'Photo Info'"))
+        XCTAssertTrue(info.firstMatch.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        guard let item = info.allElementsBoundByIndex.first(where: \.isHittable) else { return XCTFail("No Photo Info in the menu") }
+        item.tap()
+        XCTAssertTrue(app.buttons["Add Location"].firstMatch.waitForExistence(timeout: 10))
+        keep("Photo Info", app)
+        app.buttons["Add Location"].firstMatch.tap()
+        let field = app.textFields["Place, address or coordinates"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("48.8584, 2.2945\n")
+        XCTAssertTrue(app.staticTexts["48.85840° N, 2.29450° E"].firstMatch.waitForExistence(timeout: 10))
+        keep("Location", app)
     }
 
     @MainActor

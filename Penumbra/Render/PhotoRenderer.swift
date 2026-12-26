@@ -298,7 +298,7 @@ actor PhotoRenderer {
         if scale < 1 {
             image = image.applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: scale, kCIInputAspectRatioKey: 1.0])
         }
-        image = image.integral.settingProperties(Exporter.metadata(source.metadata, size: image.extent.size,
+        image = image.integral.settingProperties(Exporter.metadata(source.metadata, edit: recipe.details, size: image.extent.size,
                                                                    includesLocation: settings.includesLocation))
         return try Exporter.write(image, settings: settings, name: name, context: io.context)
     }

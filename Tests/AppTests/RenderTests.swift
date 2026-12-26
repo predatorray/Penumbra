@@ -1,4 +1,5 @@
 import CoreImage
+import ImageIO
 import Metal
 import XCTest
 @testable import Penumbra
@@ -132,6 +133,83 @@ final class RenderTests: XCTestCase {
             let error = zip(file.pixels, preview.pixels).map { abs($0 - $1) }.reduce(0, +) / Float(file.pixels.count)
             XCTAssertLessThan(error, 0.02, format.title)
         }
+    }
+
+    /// Corrected details have to come back out of a real file, in every format.
+    func testExportWritesTheCorrectedDetails() async throws {
+        let renderer = try renderer()
+        let place = try XCTUnwrap(GeoPoint(latitude: -33.8568, longitude: 151.2153))
+        let taken = try XCTUnwrap(CameraClock.date("1998:07:04 09:05:00"))
+        var recipe = Recipe()
+        let wanted: [DetailField: DetailValue] = [
+            .taken: .date(taken), .make: .text("Leica"), .model: .text("M6"), .lens: .text("Summicron 35"), .aperture: .number(5.6),
+            .shutter: .number(1.0 / 250), .iso: .number(400), .focalLength: .number(35), .caption: .text("Harbour"),
+            .artist: .text("Somebody"), .copyright: .text("Theirs"), .place: .place(place),
+        ]
+        for (field, value) in wanted { recipe.details.set(field, to: value, original: renderer.source.details) }
+        func details(_ settings: ExportSettings) async throws -> PhotoDetails {
+            let url = try await renderer.export(recipe, markup: nil, settings: settings, name: "details")
+            let file = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
+            return PhotoDetails(metadata: try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(file, 0, nil) as? [CFString: Any]))
+        }
+        for format in ExportSettings.Format.allCases {
+            var settings = ExportSettings()
+            settings.format = format
+            settings.size = .longEdge(400)
+            let without = try await details(settings)
+            XCTAssertNil(without.place, "\(format.title) gave the location away")
+            settings.includesLocation = true
+            let with = try await details(settings)
+            for field in wanted.keys where field != .place {
+                XCTAssertEqual(with.text(field), PhotoDetails(wanted).text(field), "\(format.title) \(field.rawValue)")
+            }
+            let found = try XCTUnwrap(with.place, format.title)
+            XCTAssertEqual(found.latitude, place.latitude, accuracy: 0.0001)
+            XCTAssertEqual(found.longitude, place.longitude, accuracy: 0.0001)
+        }
+    }
+
+    func testCorrectionsLeaveTheRestOfTheMetadataAlone() throws {
+        let file: [CFString: Any] = [
+            kCGImagePropertyExifDictionary: [
+                kCGImagePropertyExifDateTimeOriginal: "2024:05:01 18:30:00", kCGImagePropertyExifSubsecTimeOriginal: "123",
+                kCGImagePropertyExifOffsetTimeOriginal: "+02:00", kCGImagePropertyExifFNumber: 1.7799999713897705,
+                kCGImagePropertyExifISOSpeedRatings: [64], kCGImagePropertyExifFlash: 16,
+            ] as [CFString: Any],
+            kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFMake: "Apple", kCGImagePropertyTIFFSoftware: "17.4"] as [CFString: Any],
+            kCGImagePropertyGPSDictionary: [
+                kCGImagePropertyGPSLatitude: 33.8568, kCGImagePropertyGPSLatitudeRef: "S", kCGImagePropertyGPSLongitude: 151.2153,
+                kCGImagePropertyGPSLongitudeRef: "E", kCGImagePropertyGPSAltitude: 12.0, kCGImagePropertyGPSTimeStamp: "16:30:00",
+            ] as [CFString: Any],
+        ]
+        let original = PhotoDetails(metadata: file)
+        XCTAssertEqual(original.place, GeoPoint(latitude: -33.8568, longitude: 151.2153))
+        XCTAssertEqual(original.summary, "ƒ/1.78  ISO 64")
+
+        func section(_ metadata: [CFString: Any], _ key: CFString) -> [CFString: Any] { metadata[key] as? [CFString: Any] ?? [:] }
+        var edit = DetailsEdit()
+        edit.set(.taken, to: .date(try XCTUnwrap(CameraClock.date("2024:05:02 08:00:00"))), original: original)
+        edit.set(.make, to: nil, original: original)
+        var result = edit.applied(to: file)
+        let exif = section(result, kCGImagePropertyExifDictionary)
+        XCTAssertEqual(exif[kCGImagePropertyExifDateTimeOriginal] as? String, "2024:05:02 08:00:00")
+        XCTAssertNil(exif[kCGImagePropertyExifSubsecTimeOriginal])
+        XCTAssertEqual(exif[kCGImagePropertyExifOffsetTimeOriginal] as? String, "+02:00")
+        XCTAssertEqual(exif[kCGImagePropertyExifFNumber] as? Double, 1.7799999713897705)
+        XCTAssertEqual(exif[kCGImagePropertyExifFlash] as? Int, 16)
+        XCTAssertNil(section(result, kCGImagePropertyTIFFDictionary)[kCGImagePropertyTIFFMake])
+        XCTAssertEqual(section(result, kCGImagePropertyTIFFDictionary)[kCGImagePropertyTIFFSoftware] as? String, "17.4")
+        XCTAssertNil(section(result, kCGImagePropertyGPSDictionary)[kCGImagePropertyGPSTimeStamp])
+        XCTAssertEqual(section(result, kCGImagePropertyGPSDictionary)[kCGImagePropertyGPSAltitude] as? Double, 12)
+
+        // The height above the sea was that of the old place.
+        edit.set(.place, to: GeoPoint(latitude: 48.8584, longitude: -2.2945).map(DetailValue.place), original: original)
+        result = edit.applied(to: file)
+        XCTAssertNil(section(result, kCGImagePropertyGPSDictionary)[kCGImagePropertyGPSAltitude])
+        XCTAssertEqual(section(result, kCGImagePropertyGPSDictionary)[kCGImagePropertyGPSLongitudeRef] as? String, "W")
+        XCTAssertEqual(PhotoDetails(metadata: result), edit.applied(to: original))
+        edit.set(.place, to: nil, original: original)
+        XCTAssertNil(edit.applied(to: file)[kCGImagePropertyGPSDictionary])
     }
 
     /// A RAW file no decoder knows still opens, from the JPEG inside it and the right way up.
