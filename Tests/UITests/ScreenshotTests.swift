@@ -20,6 +20,9 @@ final class ScreenshotTests: XCTestCase {
         // The looks are rendered one after the other.
         Thread.sleep(forTimeInterval: 8)
         keep("Home", app)
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 1.5)
+        keep("Get started", app)
 
         app.buttons["Device"].firstMatch.tap()
         let allow = app.buttons["Allow Access"].firstMatch
