@@ -1,9 +1,9 @@
 import CoreImage
 import Observation
 
-/// The photos that come with the app to show looks on. Each is named after the starter look that
-/// changes it the most visibly, and has much the same on both sides of its middle, where the
-/// original meets the look. See THIRD_PARTY.md for who took them.
+/// The photos that come with the app to show looks on. Each is named after the starter look it was
+/// picked for, and has much the same on both sides of its middle, where the two halves of a card
+/// meet. See THIRD_PARTY.md for who took them.
 enum LookPhoto: String, CaseIterable {
     case daylight, portra, tealAmber = "teal-amber", noir, dusk, forest, faded, punch
 
@@ -24,6 +24,17 @@ struct LookSample: Identifiable {
     let photo: LookPhoto
     var id: String { "\(look.id) \(photo.rawValue)" }
 
+    /// What the left half of the card gets. Next to an untouched photo many looks are hard to see at
+    /// this size, so it goes the other way, and further. The right half is always the look itself.
+    var opposite: Adjustments {
+        // The opposite of no colour is more of it. Turning the contrast around as well only looks like fog.
+        if look.adjustments.isMonochrome { return Adjustments([.vibrance: 30, .saturation: 20]) }
+        var result = look.adjustments.scaled(by: -1.5)
+        // Glowing corners would look like a fault.
+        result[.vignette] = 0
+        return result
+    }
+
     /// The looks on the Home tab. Your own come first, but leave room for the built-in ones.
     static func row(saved: [Look]) -> [LookSample] {
         let photos = LookPhoto.allCases
@@ -35,8 +46,8 @@ struct LookSample: Identifiable {
     }
 }
 
-/// Pictures of looks for the Home tab, half with the look and half without. The photos go through
-/// the same pipeline as any other, so they show what the look really does.
+/// Pictures of looks for the Home tab, with the look on the right and its opposite on the left. The
+/// photos go through the same pipeline as any other, so the right half shows what the look really does.
 @MainActor @Observable
 final class LookSamples {
     private(set) var images: [LookSample.ID: CGImage] = [:]
@@ -46,7 +57,7 @@ final class LookSamples {
         guard !missing.isEmpty else { return }
         let painter = Painter()
         for sample in missing {
-            let image = await painter.paint(sample.look.adjustments, on: sample.photo)
+            let image = await painter.paint(sample)
             if Task.isCancelled { return }
             images[sample.id] = image
         }
@@ -55,8 +66,9 @@ final class LookSamples {
     private actor Painter {
         private let io = PixelIO(context: PhotoRenderer.makeContext())
 
-        func paint(_ adjustments: Adjustments, on photo: LookPhoto) -> CGImage? {
-            photo.url.flatMap { CIImage(contentsOf: $0) }.flatMap { io.preview(adjustments, on: $0, isSplit: true) }
+        func paint(_ sample: LookSample) -> CGImage? {
+            sample.photo.url.flatMap { CIImage(contentsOf: $0) }
+                .flatMap { io.preview(sample.look.adjustments, left: sample.opposite, on: $0) }
         }
     }
 }

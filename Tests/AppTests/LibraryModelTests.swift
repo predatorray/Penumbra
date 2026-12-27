@@ -115,22 +115,29 @@ final class LibraryModelTests: XCTestCase {
         XCTAssertEqual(row.map(\.photo.rawValue), LookLibrary.starters.map(\.id), "each on the photo picked for it")
     }
 
-    /// The left half of a card is the photo as it was, and the right half is not.
-    func testLookCardsAreHalfOriginal() async throws {
+    /// A card has the look on the right and its opposite on the left, and nobody should have to search for the difference.
+    func testLookCardsCompareTheLookWithItsOpposite() async throws {
         let samples = LookSamples(), row = LookSample.row(saved: []), io = PixelIO(context: PhotoRenderer.makeContext())
         await samples.load(row)
         for sample in row {
             let photo = try XCTUnwrap(sample.photo.url.flatMap { CIImage(contentsOf: $0) }, sample.id)
-            let card = CIImage(cgImage: try XCTUnwrap(samples.images[sample.id], sample.id))
-            let width = Int(photo.extent.width) / 4, height = Int(photo.extent.height) / 4
-            XCTAssertEqual(card.extent.size, photo.extent.size, sample.id)
             XCTAssertEqual(photo.extent.width / photo.extent.height, sample.photo.aspect, accuracy: 0.001, sample.id)
-            let before = io.rgb(photo, width: width, height: height).pixels, after = io.rgb(card, width: width, height: height).pixels
-            var change = [Float](repeating: 0, count: 2)
-            for i in before.indices { change[i / 3 % width < width / 2 ? 0 : 1] += abs(after[i] - before[i]) }
-            let mean = change.map { $0 / Float(before.count / 2) }
-            XCTAssertLessThan(mean[0], 0.005, sample.id)
-            XCTAssertGreaterThan(mean[1], 0.01, sample.id)
+            let width = Int(photo.extent.width) / 4, height = Int(photo.extent.height) / 4
+            func pixels(_ image: CGImage?) throws -> [Float] {
+                let picture = CIImage(cgImage: try XCTUnwrap(image, sample.id))
+                XCTAssertEqual(picture.extent.size, photo.extent.size, sample.id)
+                return io.rgb(picture, width: width, height: height).pixels
+            }
+            let card = try pixels(samples.images[sample.id])
+            let left = try pixels(io.preview(sample.opposite, on: photo)), right = try pixels(io.preview(sample.look.adjustments, on: photo))
+            var error: Float = 0, difference: Float = 0
+            for i in card.indices {
+                let expected = i / 3 % width < width / 2 ? left[i] : right[i]
+                error += abs(card[i] - expected)
+                difference += abs(left[i] - right[i])
+            }
+            XCTAssertLessThan(error / Float(card.count), 0.005, sample.id)
+            XCTAssertGreaterThan(difference / Float(card.count), 0.03, sample.id)
         }
     }
 

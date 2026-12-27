@@ -82,14 +82,14 @@ struct PixelIO: @unchecked Sendable {
         return stride(from: 0, to: pixels.count, by: 4).map { pixels[$0] }
     }
 
-    /// A small image with adjustments applied, as a picture for the interface. When split, the left
-    /// half stays the way it was.
-    func preview(_ a: Adjustments, on still: CIImage, isSplit: Bool = false) -> CGImage? {
-        var image = RenderPipeline.finish(RenderPipeline.apply(a, to: still), a, markup: nil)
-        if isSplit {
-            var left = still.extent
-            left.size.width = (left.width / 2).rounded()
-            image = still.cropped(to: left).composited(over: image)
+    /// A small image with adjustments applied, as a picture for the interface. The left half can get others.
+    func preview(_ a: Adjustments, left: Adjustments? = nil, on still: CIImage) -> CGImage? {
+        func edited(_ a: Adjustments) -> CIImage { RenderPipeline.finish(RenderPipeline.apply(a, to: still), a, markup: nil) }
+        var image = edited(a)
+        if let left {
+            var half = still.extent
+            half.size.width = (half.width / 2).rounded()
+            image = edited(left).cropped(to: half).composited(over: image)
         }
         return context.createCGImage(image, from: image.extent, format: .RGBA8, colorSpace: ColorSpaces.displayP3)
     }

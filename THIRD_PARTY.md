@@ -10,7 +10,7 @@ without significant changes or gathered into a service like Unsplash. Credit is 
 
 | File | Look | Photographer | Photo |
 |---|---|---|---|
-| `look-daylight.jpg` | Daylight | Daniel Roe | https://unsplash.com/photos/lpjb_UMOyx8 |
+| `look-daylight.jpg` | Daylight | Drew Geraets | https://unsplash.com/photos/NtrxaEdbMXU |
 | `look-portra.jpg` | Warm Negative | Matthew Wiebe | https://unsplash.com/photos/2Ts5HnA67k8 |
 | `look-teal-amber.jpg` | Teal & Amber | Charles Forerunner | https://unsplash.com/photos/gapYVvUg1M8 |
 | `look-noir.jpg` | Noir | Afroz Nawaf | https://unsplash.com/photos/dSyWD7oRns8 |
