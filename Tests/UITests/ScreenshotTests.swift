@@ -56,6 +56,7 @@ final class ScreenshotTests: XCTestCase {
             Thread.sleep(forTimeInterval: tool == "Looks" ? 15 : 1.5)
             keep(tool, app)
             if tool == "Looks" { describeALook(in: app) }
+            if tool == "Adjust" || tool == "Crop" { hideControls(of: tool, in: app) }
         }
         lookBack(in: app)
 
@@ -77,6 +78,22 @@ final class ScreenshotTests: XCTestCase {
         field.typeText("48.8584, 2.2945\n")
         XCTAssertTrue(app.staticTexts["48.85840° N, 2.29450° E"].firstMatch.waitForExistence(timeout: 10))
         keep("Location", app)
+    }
+
+    /// A tap on the photo hides the controls, and another brings them back.
+    @MainActor
+    private func hideControls(of tool: String, in app: XCUIApplication) {
+        let canvas = app.descendants(matching: .any)["canvas"].firstMatch
+        guard canvas.waitForExistence(timeout: 5) else { return XCTFail("No canvas") }
+        let before = canvas.frame
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertGreaterThan(canvas.frame.width * canvas.frame.height, before.width * before.height, "the photo gets the room in \(tool)")
+        keep("\(tool), controls hidden", app)
+        // Near the bottom, where the hidden tray of an iPhone was and must not catch the tap.
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: tool == "Crop" ? 0.5 : 0.9)).tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(canvas.frame, before, "the controls of \(tool) are back")
     }
 
     /// The demo comes with a stand-in for the language model, which simulators don't have.

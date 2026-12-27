@@ -8,7 +8,6 @@ struct PadEditor: View {
     /// The list of steps fits next to the photo. Otherwise it goes underneath.
     let isRoomy: Bool
     let close: () -> Void
-    @State private var showsInspector = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,10 +23,13 @@ struct PadEditor: View {
                     CanvasStage(model: model)
                     if model.showsSteps, !isRoomy { StepStrip(model: model).transition(.opacity) }
                 }
-                if showsInspector, model.tool != nil {
+                if model.tool != nil {
                     PadInspector(model: model)
                         .frame(width: 304)
                         .background(Theme.panel)
+                        // Slides under the rail when hidden.
+                        .frame(width: model.showsControls ? 304 : 0, alignment: .leading)
+                        .putAway(!model.showsControls)
                         .transition(.move(edge: .trailing))
                 }
                 rail
@@ -66,18 +68,13 @@ struct PadEditor: View {
             ForEach(Tool.allCases) { tool in
                 let isOn = tool == model.tool
                 Button {
-                    withAnimation(.snappy) {
-                        if isOn { showsInspector.toggle() } else {
-                            model.tool = tool
-                            showsInspector = true
-                        }
-                    }
+                    withAnimation(.snappy) { if isOn { model.showsControls.toggle() } else { model.tool = tool } }
                 } label: {
                     Image(systemName: tool.symbol)
                         .font(.system(size: 19, weight: .medium))
                         .foregroundStyle(isOn ? Theme.accent : Theme.dim)
                         .frame(width: 46, height: 46)
-                        .background(isOn && showsInspector ? Theme.raised : .clear, in: RoundedRectangle(cornerRadius: 11))
+                        .background(isOn && model.showsControls ? Theme.raised : .clear, in: RoundedRectangle(cornerRadius: 11))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(QuietButtonStyle())

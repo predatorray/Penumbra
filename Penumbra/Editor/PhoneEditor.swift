@@ -52,6 +52,10 @@ struct PhoneEditor: View {
             }
         }
         .frame(maxWidth: .infinity)
+        // Keeps its own height while it takes up none, so nothing in it is squeezed.
+        .fixedSize(horizontal: false, vertical: !model.showsControls)
+        .frame(height: model.showsControls ? nil : 0, alignment: .bottom)
+        .putAway(!model.showsControls)
         .transition(.opacity)
     }
 
@@ -59,8 +63,8 @@ struct PhoneEditor: View {
         HStack(spacing: 0) {
             ForEach(tools) { tool in
                 Button {
-                    // Tapping the open tool closes its tray, leaving just the photo.
-                    withAnimation(.snappy) { model.tool = model.tool == tool ? nil : tool }
+                    // Tapping the open tool closes its tray, leaving just the photo. If the tray is hidden, it comes back.
+                    withAnimation(.snappy) { model.tool = model.tool == tool && model.showsControls ? nil : tool }
                 } label: {
                     VStack(spacing: 4) {
                         Image(systemName: tool.symbol).font(.system(size: 18, weight: .medium)).frame(height: 22)

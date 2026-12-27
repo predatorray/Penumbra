@@ -283,7 +283,10 @@ private struct CropOverlay: View {
                 Rectangle().stroke(.white.opacity(0.9), lineWidth: 1).frame(width: rect.width, height: rect.height)
                     .position(x: rect.midX, y: rect.midY).allowsHitTesting(false)
                 Rectangle().fill(Color.white.opacity(0.001)).frame(width: max(rect.width - 44, 1), height: max(rect.height - 44, 1))
-                    .position(x: rect.midX, y: rect.midY).gesture(move)
+                    .position(x: rect.midX, y: rect.midY)
+                    // This covers the photo, so taps don't reach the canvas.
+                    .onTapGesture { withAnimation(.snappy) { model.showsControls.toggle() } }
+                    .gesture(move)
                     .accessibilityLabel("Crop area")
                 ForEach(Grip.allCases, id: \.self) { grip in
                     grabber(grip)
@@ -390,7 +393,10 @@ private struct TextHandles: View {
                 .background(RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(isSelected ? 0.85 : 0), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
                 .contentShape(Rectangle())
                 .position(CGPoint(model.viewport.toView(item.position)))
-                .onTapGesture { model.selectedTextID = item.id }
+                .onTapGesture {
+                    model.selectedTextID = item.id
+                    withAnimation(.snappy) { model.showsControls = true }
+                }
                 .gesture(
                     DragGesture(minimumDistance: 2, coordinateSpace: .named("canvas"))
                         .onChanged { value in

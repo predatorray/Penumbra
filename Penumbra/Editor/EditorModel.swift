@@ -71,7 +71,15 @@ final class EditorModel {
     /// Why the photo could not be opened, when it could not.
     private(set) var openError: String?
 
-    var tool: Tool? = .adjust { didSet { if tool != oldValue { toolChanged(from: oldValue) } } }
+    var tool: Tool? = .adjust {
+        didSet {
+            // Asking for a tool, even the one that is open, is asking for its controls.
+            showsControls = true
+            if tool != oldValue { toolChanged(from: oldValue) }
+        }
+    }
+    /// Off while the controls of the open tool are hidden to leave more room for the photo.
+    var showsControls = true
     /// Panel and slider in focus on iPhone.
     var panel = Panel.light
     var param = Param.exposure
