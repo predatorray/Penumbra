@@ -183,8 +183,10 @@ final class StepTests: XCTestCase {
         drag(.clarity, to: 40, in: editor)
         let mask = try XCTUnwrap(editor.selectedMaskID)
         editor.tool = .looks
+        editor.showsControls = false
         editor.go(to: editor.stack.steps[1].id)
         XCTAssertEqual(editor.tool, .adjust)
+        XCTAssertTrue(editor.showsControls, "they were hidden")
         XCTAssertEqual(editor.param, .contrast)
         XCTAssertEqual(editor.revealed?.panel, .light)
         editor.go(to: editor.stack.steps.last?.id)

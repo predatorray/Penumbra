@@ -57,6 +57,9 @@ Inside a mask, only the controls that work there are listed.
 On iPhone you adjust one thing at a time with a dial, or by dragging sideways on the photo. On iPad there is an
 inspector with sections, a histogram and a tool rail. Hold the photo to compare it with the original.
 
+Tap the photo to hide the controls and see it larger, and tap it again to bring them back as they were. Where a tap
+already does something, such as in Heal or with a mask brush, it goes on doing that.
+
 ## Going back to a step
 
 The stack button in the top bar lists every edit, from the original photo to the latest. On an iPad with room beside

@@ -133,6 +133,13 @@ struct CanvasStage: View {
     }
 }
 
+extension View {
+    /// Out of sight and out of reach, but not closed: a panel comes back with the same section open, in the same place.
+    func putAway(_ isAway: Bool) -> some View {
+        opacity(isAway ? 0 : 1).allowsHitTesting(!isAway).disabled(isAway).accessibilityHidden(isAway)
+    }
+}
+
 struct Pill<Content: View>: View {
     @ViewBuilder let content: () -> Content
 

@@ -118,12 +118,15 @@ final class CanvasUIView: MTKView, MTKViewDelegate, UIGestureRecognizerDelegate 
         onePan.maximumNumberOfTouches = 1
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:)))
         doubleTap.numberOfTapsRequired = 2
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
+        // Otherwise zooming in would hide the controls and show them again.
+        tap.require(toFail: doubleTap)
         let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed(_:)))
         press.minimumPressDuration = 0.25
         press.allowableMovement = 8
         stroke.addTarget(self, action: #selector(stroked(_:)))
         let hover = UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:)))
-        for gesture in [pinch, twoPan, onePan, doubleTap, press, stroke, hover] as [UIGestureRecognizer] {
+        for gesture in [pinch, twoPan, onePan, doubleTap, tap, press, stroke, hover] as [UIGestureRecognizer] {
             gesture.delegate = self
             addGestureRecognizer(gesture)
         }
@@ -131,7 +134,7 @@ final class CanvasUIView: MTKView, MTKViewDelegate, UIGestureRecognizerDelegate 
 
     func interactionChanged(_ interaction: CanvasInteraction) {
         stroke.isEnabled = interaction != .none
-        // Leaves taps to the double-tap zoom when a tap would do nothing here.
+        // Dragging a value needs no taps. They hide the controls, or zoom.
         stroke.recognizesTaps = interaction != .scrub
         onePan.isEnabled = interaction == .none
     }
@@ -142,9 +145,11 @@ final class CanvasUIView: MTKView, MTKViewDelegate, UIGestureRecognizerDelegate 
     }
 
     override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-        // Holding to compare would get in the way of painting, and of dragging a value.
-        if gesture is UILongPressGestureRecognizer { return model.interaction == .none || model.interaction == .scrub }
         if let tap = gesture as? UITapGestureRecognizer, tap.numberOfTapsRequired == 2 { return !model.interaction.usesBrush }
+        // Holding to compare and tapping to hide the controls would get in the way of painting and picking.
+        if gesture is UILongPressGestureRecognizer || gesture is UITapGestureRecognizer {
+            return model.interaction == .none || model.interaction == .scrub
+        }
         return true
     }
 
@@ -160,6 +165,12 @@ final class CanvasUIView: MTKView, MTKViewDelegate, UIGestureRecognizerDelegate 
             model.viewport.pan(by: Point(g.translation(in: self)))
             g.setTranslation(.zero, in: self)
         } else if g.state == .ended { model.refreshDetail() }
+    }
+
+    @objc private func tapped(_ g: UITapGestureRecognizer) {
+        // Next to a drawing, a tap is more likely a stray touch, and Done is among the controls.
+        guard !model.isDrawing else { return }
+        withAnimation(.snappy) { model.showsControls.toggle() }
     }
 
     @objc private func doubleTapped(_ g: UITapGestureRecognizer) {
