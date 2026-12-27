@@ -107,11 +107,55 @@ final class LibraryModelTests: XCTestCase {
 
     /// The Home tab would show blank or identical cards if a look failed to render.
     func testEveryStarterLookHasItsOwnPicture() async throws {
-        let samples = LookSamples()
-        await samples.load(LookLibrary.starters)
-        let pictures = LookLibrary.starters.compactMap { samples.images[$0.id]?.dataProvider?.data as Data? }
+        let samples = LookSamples(), row = LookSample.row(saved: [])
+        await samples.load(row)
+        let pictures = row.compactMap { samples.images[$0.id]?.dataProvider?.data as Data? }
         XCTAssertEqual(pictures.count, LookLibrary.starters.count)
         XCTAssertEqual(Set(pictures).count, pictures.count)
+        XCTAssertEqual(row.map(\.photo.rawValue), LookLibrary.starters.map(\.id), "each on the photo picked for it")
+    }
+
+    /// The left half of a card is the photo as it was, and the right half is not.
+    func testLookCardsAreHalfOriginal() async throws {
+        let samples = LookSamples(), row = LookSample.row(saved: []), io = PixelIO(context: PhotoRenderer.makeContext())
+        await samples.load(row)
+        for sample in row {
+            let photo = try XCTUnwrap(sample.photo.url.flatMap { CIImage(contentsOf: $0) }, sample.id)
+            let card = CIImage(cgImage: try XCTUnwrap(samples.images[sample.id], sample.id))
+            let width = Int(photo.extent.width) / 4, height = Int(photo.extent.height) / 4
+            XCTAssertEqual(card.extent.size, photo.extent.size, sample.id)
+            XCTAssertEqual(photo.extent.width / photo.extent.height, sample.photo.aspect, accuracy: 0.001, sample.id)
+            let before = io.rgb(photo, width: width, height: height).pixels, after = io.rgb(card, width: width, height: height).pixels
+            var change = [Float](repeating: 0, count: 2)
+            for i in before.indices { change[i / 3 % width < width / 2 ? 0 : 1] += abs(after[i] - before[i]) }
+            let mean = change.map { $0 / Float(before.count / 2) }
+            XCTAssertLessThan(mean[0], 0.005, sample.id)
+            XCTAssertGreaterThan(mean[1], 0.01, sample.id)
+        }
+    }
+
+    /// Your own looks take turns on the photos, and stay on theirs when another is saved.
+    func testSavedLooksKeepTheirPhotos() {
+        func look(_ name: String) -> Look { Look(id: name, name: name, group: .saved, adjustments: Adjustments()) }
+        func photos() -> [String: LookPhoto] {
+            Dictionary(uniqueKeysWithValues: LookSample.row(saved: settings.savedLooks).filter { $0.look.group == .saved }.map { ($0.look.id, $0.photo) })
+        }
+        for name in ["One", "Two", "Three"] { settings.addLook(look(name)) }
+        let first = photos()
+        XCTAssertEqual(Set(first.values).count, 3)
+        settings.addLook(look("Four"))
+        XCTAssertEqual(photos().filter { $0.key != "Four" }, first)
+        settings.addLook(look("Five"))
+        XCTAssertEqual(Set(photos().keys), ["Five", "Four", "Three", "Two"], "the newest four")
+    }
+
+    /// Opening a photo from scratch must not reuse the look of a card tapped before.
+    func testOpeningAPhotoFromScratchForgetsTheLook() throws {
+        let model = LibraryModel(store: store, settings: settings)
+        model.choosePhotos(for: try XCTUnwrap(LookLibrary.starters.first))
+        model.choosePhotos()
+        XCTAssertTrue(model.showsPhotos)
+        XCTAssertNil(model.look)
     }
 
     func testTabSymbolsExist() {

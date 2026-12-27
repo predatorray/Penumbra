@@ -7,8 +7,7 @@ struct HomeTab: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var isCompact: Bool { sizeClass == .compact }
-    /// Your own looks come first, but leave room for the built-in ones.
-    private var looks: [Look] { model.settings.savedLooks.prefix(4) + LookLibrary.starters }
+    private var looks: [LookSample] { LookSample.row(saved: model.settings.savedLooks) }
 
     var body: some View {
         let edits = PhotoFilter().apply(to: model.store.projects, facts: [:]).prefix(10)
@@ -46,14 +45,17 @@ struct HomeTab: View {
     }
 
     private var starters: some View {
-        let size = isCompact ? CGSize(width: 132, height: 176) : CGSize(width: 180, height: 240)
-        return HomeRow(title: "Get started", text: "Pick a look, then the photo to try it on.") {
-            ForEach(looks) { look in
-                Button { model.choosePhotos(for: look) } label: {
-                    PhotoCard(image: samples.images[look.id].map { Image(decorative: $0, scale: 1) }, title: look.name, size: size)
+        // All the same height, and as wide as their photos are.
+        let height: CGFloat = isCompact ? 176 : 240
+        return HomeRow(title: "Get started", text: "Open a photo, or pick a look to try on one.") {
+            OpenPhotoCard(size: CGSize(width: height * 3 / 4, height: height)) { model.choosePhotos() }
+            ForEach(looks) { sample in
+                Button { model.choosePhotos(for: sample.look) } label: {
+                    PhotoCard(image: samples.images[sample.id].map { Image(decorative: $0, scale: 1) }, title: sample.look.name,
+                              size: CGSize(width: height * sample.photo.aspect, height: height), isSplit: true)
                 }
                 .buttonStyle(QuietButtonStyle())
-                .accessibilityLabel(look.name)
+                .accessibilityLabel(sample.look.name)
                 .accessibilityHint("Choose a photo to open with this look")
             }
         }
