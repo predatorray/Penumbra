@@ -5,8 +5,9 @@ import UIKit
 enum DemoPhoto {
     @MainActor
     static func addIfAsked(to store: ProjectStore) {
-        guard ProcessInfo.processInfo.arguments.contains("-demo"), store.projects.isEmpty,
-              let url = try? write() else { return }
+        guard ProcessInfo.processInfo.arguments.contains("-demo") else { return }
+        PlanningModels.stand = DemoModel()
+        guard store.projects.isEmpty, let url = try? write() else { return }
         // With a look on it, so it shows up among the edited photos.
         _ = try? store.add(url, name: "Demo") { project in
             project.recipe.look = LookLibrary.starters.first.map { AppliedLook(id: $0.id, adjustments: $0.adjustments) }
@@ -58,6 +59,15 @@ enum DemoPhoto {
             UIColor(white: 0.93, alpha: 1).setFill()
             context.fill(CGRect(x: w * 0.332, y: h * 0.7, width: w * 0.014, height: h * 0.075))
         }
+    }
+}
+
+/// Answers every request the same way. Simulators have no language model of their own.
+struct DemoModel: PlanningModel {
+    func fill(_ form: PlanSchema, as role: PlanningRole, prompt: String) async throws -> Data {
+        Data((role == .reader ? #"{"wish":"dark and quiet","kind":"style","areas":[],"colors":[],"extras":[],"cannot":[]}"# : """
+        {"look":"Dusk","steps":[{"control":"brightness","amount":"less"},{"control":"vignette","amount":"more"}],"tints":[],"name":"Quiet Evening"}
+        """).utf8)
     }
 }
 #endif

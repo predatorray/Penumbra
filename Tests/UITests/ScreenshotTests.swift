@@ -55,9 +55,13 @@ final class ScreenshotTests: XCTestCase {
             // Every look is rendered for its thumbnail, which is slow in the simulator.
             Thread.sleep(forTimeInterval: tool == "Looks" ? 15 : 1.5)
             keep(tool, app)
+            if tool == "Looks" { describeALook(in: app) }
         }
 
-        app.buttons["More"].firstMatch.tap()
+        // The one in the top bar; masks have another. iOS 18 says a menu can't be hit, though a tap in its place opens it.
+        guard let more = app.buttons.matching(NSPredicate(format: "label == 'More'")).allElementsBoundByIndex
+            .filter({ !$0.frame.isEmpty }).min(by: { $0.frame.minY < $1.frame.minY }) else { return XCTFail("No More button") }
+        more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let info = app.buttons.matching(NSPredicate(format: "label == 'Photo Info'"))
         XCTAssertTrue(info.firstMatch.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1)
@@ -72,6 +76,26 @@ final class ScreenshotTests: XCTestCase {
         field.typeText("48.8584, 2.2945\n")
         XCTAssertTrue(app.staticTexts["48.85840° N, 2.29450° E"].firstMatch.waitForExistence(timeout: 10))
         keep("Location", app)
+    }
+
+    /// The demo comes with a stand-in for the language model, which simulators don't have.
+    @MainActor
+    private func describeALook(in app: XCUIApplication) {
+        let tile = app.buttons["Describe"].firstMatch
+        guard tile.waitForExistence(timeout: 5) else { return XCTFail("No Describe tile") }
+        tile.tap()
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == 'Describe the edit'")).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Apply"].firstMatch.isEnabled, "nothing to apply yet")
+        field.tap()
+        field.typeText("a quiet evening, darker sky")
+        Thread.sleep(forTimeInterval: 1)
+        keep("Describe", app)
+        app.buttons["Apply"].firstMatch.tap()
+        let written = app.buttons["Quiet Evening"].firstMatch
+        XCTAssertTrue(written.waitForExistence(timeout: 90), "the look takes the name it was given")
+        Thread.sleep(forTimeInterval: 3)
+        keep("Described", app)
     }
 
     @MainActor

@@ -37,6 +37,18 @@ struct AppliedLook: Codable, Equatable {
     /// 0-1.
     var amount = 1.0
     var adjustments: Adjustments
+    /// Set when the look was made from a written request.
+    var request: LookRequest?
+}
+
+/// Where a look made from words came from, and what else in the edit belongs to it.
+struct LookRequest: Codable, Equatable {
+    static let lookID = "request"
+
+    /// What was asked, oldest first. Starts with the name of the look it was built on, if there was one.
+    var words: [String]
+    var name: String
+    var maskIDs: [UUID] = []
 }
 
 /// Every edit made to one photo. The original file is never modified; this is what gets saved.
@@ -62,6 +74,21 @@ struct Recipe: Codable, Equatable {
         return look.adjustments.scaled(by: look.amount).adding(global)
     }
 
+    /// Swaps the look. Masks that came with a written request leave with it.
+    mutating func setLook(_ new: AppliedLook?) {
+        if let old = look?.request {
+            masks.removeAll { old.maskIDs.contains($0.id) && new?.request?.maskIDs.contains($0.id) != true }
+        }
+        look = new
+    }
+
+    /// Fades the look, along with the masks that belong to it.
+    mutating func setLookAmount(_ amount: Double) {
+        look?.amount = amount
+        guard let ids = look?.request?.maskIDs else { return }
+        for index in masks.indices where ids.contains(masks[index].id) { masks[index].amount = amount }
+    }
+
     /// Files this recipe needs alongside it.
     var referencedFiles: Set<String> {
         var ids = Set(heals.compactMap(\.patchID)).union(heals.compactMap(\.areaID))
@@ -76,6 +103,8 @@ struct Recipe: Codable, Equatable {
     /// Copies the look of another edit without the parts tied to that photo's content, or to when and where it was taken.
     mutating func paste(_ other: Recipe, includingGeometry: Bool = false) {
         look = other.look
+        // Its masks were found in the other photo.
+        look?.request?.maskIDs = []
         global = other.global
         blur = other.blur
         // Gradients and ranges mean something on any photo. Brushwork and detected areas do not.

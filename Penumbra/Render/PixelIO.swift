@@ -88,6 +88,11 @@ struct PixelIO: @unchecked Sendable {
         return context.createCGImage(image, from: image.extent, format: .RGBA8, colorSpace: ColorSpaces.displayP3)
     }
 
+    /// An ordinary picture, for models that take one.
+    func picture(_ image: CIImage) -> CGImage? {
+        context.createCGImage(image, from: image.extent, format: .RGBA8, colorSpace: ColorSpaces.sRGB)
+    }
+
     func histogram(_ image: CIImage) -> ImageHistogram {
         let longest = 256.0 / Double(image.longSide)
         let raster = rgb(image, width: max(Int(image.extent.width * longest), 1), height: max(Int(image.extent.height * longest), 1))

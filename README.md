@@ -15,7 +15,8 @@ selection. How well they run on Apple's own chips still has to be checked on a d
 
 ## Run it
 
-You need Xcode 16 or later. The deployment target is iOS 17.
+You need Xcode 16 or later. The deployment target is iOS 17. Describe needs Xcode 26 or later to be built in, and
+Xcode 27 for the model to see the photo.
 
 1. Run `Scripts/fetch-models.sh` to download the selection and depth models (about 145 MB). The app also works
    without them: Smart Erase is in the repository, and object selection has a simpler fallback.
@@ -39,6 +40,7 @@ is useful in the simulator.
 | Repair | Smart Erase, heal, clone, object removal, red eye |
 | Crop | Aspect ratios, straighten, auto level, vertical and horizontal perspective, rotate, flip |
 | Looks | 21 looks with an amount slider, six that first find the subject, sky or landscape, and your own saved ones |
+| Describe | Say how the photo should look, and Apple's on-device model sets the sliders for you |
 | Photo info | Correct the date taken, camera, lens, exposure, caption, artist and copyright; set the location on a map, by searching or from coordinates; remove any of them |
 | Library | A Home tab with recent edits and looks to start from, every photo on the device, and a Studio with everything you have edited |
 | Filters | Favorites, RAW, date and shape in both; portraits, Live, selfies, panoramas and screenshots on the device; look, black & white, retouched and masked in the Studio |
@@ -53,6 +55,29 @@ Inside a mask, only the controls that work there are listed.
 
 On iPhone you adjust one thing at a time with a dial, or by dragging sideways on the photo. On iPad there is an
 inspector with sections, a histogram and a tool rail. Hold the photo to compare it with the original.
+
+## Describing an edit
+
+The tile beside None opens a text field: "warmer, and calm the greens", "make the sky darker", "a quiet winter
+morning". It needs Apple Intelligence, so iOS 26 or later on a device that has it switched on. Everywhere else the
+tile is not shown, and that includes the simulator. The request and the photo stay on the device.
+
+The result builds on the look in use and takes its place. One undo removes it, the amount slider fades it, and masks
+it made can be edited by hand. Asking again builds on it further, and Start Over begins from scratch.
+
+What happens in between (`LookWriter`):
+
+1. The photo is described in a few words: what is in it, which parts can be selected, how light and colorful it is.
+2. The model reads the request. It fills in a small form: what is wanted, which parts and colors it is about, and
+   what the app can't do, such as removing an object. You are told about those instead of getting a random edit.
+3. It fills in a second form with settings. That form only offers what the first one found a use for, in words such
+   as "warmth, slightly more". For a mood it starts from one of the app's own looks.
+4. Plain code turns the words into slider values, tries them on a small copy of the photo and measures the outcome. If
+   "brighter" didn't get brighter, or the highlights blew out, it corrects the values before you see them.
+
+From iOS 27 on the model also looks at the photo itself when it picks settings. All instructions are in
+`EditPrompt.swift`. After changing them, run `RequestTests` on a device with Apple Intelligence: it tries a set of
+requests on the real model. In the simulator, and so in CI, that test is skipped.
 
 ## Keyboard (iPad and Mac)
 
@@ -86,7 +111,7 @@ The map and its search come from Apple, so opening the map or searching for a pl
 - `Penumbra/Core`: recipes, masks, curves, geometry, brush and healing maths, panel order. Plain Swift, also
   built as a package so its tests run anywhere.
 - `Penumbra/Render`: the Core Image graph. All shader maths is in `PenumbraMath.h`; `Kernels.metal` only wraps it.
-- `Penumbra/AI`: detection, object selection, depth and inpainting.
+- `Penumbra/AI`: detection, object selection, depth, inpainting and the language model.
 - `Penumbra/Editor`, `Library`, `Design`: the interface.
 
 A photo's edit is a `Recipe`, saved as JSON next to an untouched copy of the original. Radii are stored as
@@ -102,7 +127,8 @@ xcodebuild test -scheme Penumbra -destination 'platform=iOS Simulator,name=iPhon
 
 ## Not there yet
 
-- Generating new content from a text prompt, or beyond the edges of the photo. Smart Erase fills holes only.
+- Generating new content, from a text prompt or beyond the edges of the photo. Describe only moves the sliders you
+  could move yourself, and Smart Erase fills holes only.
 - Lens profiles for JPEG and HEIF. RAW files use the correction built into Apple's decoder.
 - A RAW decoder of its own. When Apple's can't read a camera or compression mode, the editor opens the JPEG stored
   inside the RAW file and says so.
