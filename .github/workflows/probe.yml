@@ -1,0 +1,29 @@
+# Temporary: finds out what Apple's on-device model can do on a hosted runner. Removed before merging.
+name: Probe
+on:
+  push:
+    branches: [claude/focused-faraday-s26i23]
+    paths: [".github/workflows/probe.yml", "Tools/probe/**"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: sw_vers; xcodebuild -version; sysctl -n machdep.cpu.brand_string hw.memsize; xcrun simctl list runtimes; xcrun simctl list devices available | head -60
+      - name: Interfaces
+        run: |
+          mkdir -p out
+          for sdk in iphoneos iphonesimulator macosx; do
+            p=$(xcrun --sdk $sdk --show-sdk-path)
+            find "$p/System/Library/Frameworks/FoundationModels.framework" -name "*.swiftinterface" | while read -r f; do cp "$f" "out/$sdk-$(basename "$f")"; done
+          done
+          ls -la out
+      - name: Model on the host
+        continue-on-error: true
+        run: swiftc -O -parse-as-library Tools/probe/main.swift -o out/probe && out/probe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: probe, path: out}
