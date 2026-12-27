@@ -30,7 +30,12 @@ enum PlanningModels {
         #if DEBUG
         if stand != nil { return true }
         #endif
-        #if canImport(FoundationModels)
+        return hasAppleModel
+    }
+
+    /// Never in the simulator: some say they have the model and then refuse to run it.
+    private static var hasAppleModel: Bool {
+        #if canImport(FoundationModels) && !targetEnvironment(simulator)
         if #available(iOS 26.0, *) { return SystemLanguageModel.default.isAvailable }
         #endif
         return false
@@ -39,7 +44,7 @@ enum PlanningModels {
     /// Loads the model ahead of time, so the first answer starts sooner.
     static func prepare() {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *), isAvailable { AppleModel.prepare() }
+        if #available(iOS 26.0, *), hasAppleModel { AppleModel.prepare() }
         #endif
     }
 
@@ -49,7 +54,7 @@ enum PlanningModels {
         if let stand { return stand }
         #endif
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *), isAvailable { return AppleModel(photo: photo) }
+        if #available(iOS 26.0, *), hasAppleModel { return AppleModel(photo: photo) }
         #endif
         return nil
     }

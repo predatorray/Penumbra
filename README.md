@@ -60,7 +60,7 @@ inspector with sections, a histogram and a tool rail. Hold the photo to compare 
 
 The tile beside None opens a text field: "warmer, and calm the greens", "make the sky darker", "a quiet winter
 morning". It needs Apple Intelligence, so iOS 26 or later on a device that has it switched on. Everywhere else the
-tile is not shown. The request and the photo stay on the device.
+tile is not shown, and that includes the simulator. The request and the photo stay on the device.
 
 The result builds on the look in use and takes its place. One undo removes it, the amount slider fades it, and masks
 it made can be edited by hand. Asking again builds on it further, and Start Over begins from scratch.
@@ -77,7 +77,7 @@ What happens in between (`LookWriter`):
 
 From iOS 27 on the model also looks at the photo itself when it picks settings. All instructions are in
 `EditPrompt.swift`. After changing them, run `RequestTests` on a device with Apple Intelligence: it tries a set of
-requests on the real model, which simulators and CI don't have.
+requests on the real model. In the simulator, and so in CI, that test is skipped.
 
 ## Keyboard (iPad and Mac)
 
