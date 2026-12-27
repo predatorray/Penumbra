@@ -147,19 +147,104 @@ final class StackTests: XCTestCase {
         var stack = EditStack()
         let noir = AppliedLook(id: "noir", adjustments: Adjustments([.contrast: 40]))
         let dusk = AppliedLook(id: "dusk", adjustments: Adjustments([.temperature: 12]))
-        edit(&stack, "Noir") { $0.setLook(noir) }
+        stack.pickLook("Noir") { $0.setLook(noir) }
         edit(&stack, "Noir") { $0.setLookAmount(0.5) }
         XCTAssertEqual(labels(stack), ["Noir"])
+        stack.pickLook("Noir") { $0.setLook(noir) }
+        XCTAssertEqual(labels(stack), ["Noir"], "picked again, it is back at full strength")
+        XCTAssertEqual(stack.recipe.look, noir)
         edit(&stack, "Exposure") { $0.global[.exposure] = 1 }
         edit(&stack, "Noir") { $0.setLookAmount(0.8) }
         XCTAssertEqual(stack.steps.count, 3)
         stack.go(to: 1)
-        edit(&stack, "Dusk") { $0.setLook(dusk) }
+        stack.pickLook("Dusk") { $0.setLook(dusk) }
         XCTAssertEqual(labels(stack), ["Dusk", "Exposure", "Noir"])
         XCTAssertEqual(stack.finished.look, AppliedLook(id: "dusk", amount: 0.8, adjustments: dusk.adjustments))
         stack.remove(stack.steps[0].id)
         XCTAssertNil(stack.finished.look)
         XCTAssertEqual(stack.rows.map(\.hasEffect), [true, false], "there is no look left to fade")
+    }
+
+    private func pick(_ stack: inout EditStack, _ id: String) throws {
+        if let look = LookLibrary.adaptive.first(where: { $0.id == id }) {
+            stack.pickLook(look.name) { $0.masks.append(look.mask(.detected(DetectedMask(kind: look.target, rasterID: id)))) }
+        } else {
+            let look = try XCTUnwrap(LookLibrary.builtIn.first { $0.id == id })
+            stack.pickLook(look.name) { $0.setLook(AppliedLook(id: look.id, adjustments: look.adjustments)) }
+        }
+    }
+
+    func testLooksCanBeTriedOutOneAfterAnother() throws {
+        var stack = EditStack()
+        edit(&stack, "Exposure") { $0.global[.exposure] = 1 }
+        let before = stack
+        for id in ["noir", "dusk", "subject-pop", "subject-pop", "deep-sky", "noir", "golden-sky"] {
+            try pick(&stack, id)
+            XCTAssertEqual(stack.steps.count, 2, id)
+            XCTAssertEqual(stack.position, 2, id)
+            XCTAssertEqual(stack.recipe.masks.isEmpty, stack.recipe.look != nil, "only \(id) is left")
+        }
+        XCTAssertEqual(labels(stack), ["Exposure", "Golden Sky"])
+        XCTAssertEqual(stack.recipe.masks.map(\.name), ["Golden Sky"])
+        XCTAssertEqual(stack.current?.smartLook?.id, "golden-sky")
+        stack.pickLook("No Look") { $0.setLook(nil) }
+        XCTAssertEqual(stack, before)
+    }
+
+    func testTryingOutALookLeavesTheStepsAroundItAlone() throws {
+        var stack = EditStack()
+        try pick(&stack, "dusk")
+        edit(&stack, "Exposure") { $0.global[.exposure] = 1 }
+        try pick(&stack, "noir")
+        edit(&stack, "Contrast") { $0.global[.contrast] = 20 }
+        stack.go(to: 3)
+        try pick(&stack, "subject-pop")
+        XCTAssertEqual(labels(stack), ["Dusk", "Exposure", "Subject Pop", "Contrast"])
+        XCTAssertEqual(stack.recipe.look?.id, "dusk", "the look from before is still under it")
+        try pick(&stack, "dusk")
+        XCTAssertEqual(labels(stack), ["Dusk", "Exposure", "Contrast"], "that look is already there")
+        XCTAssertEqual(stack.position, 2)
+    }
+
+    func testAnAdjustedLookIsNotReplaced() throws {
+        var stack = EditStack()
+        try pick(&stack, "noir")
+        edit(&stack, "Noir") { $0.setLookAmount(0.5) }
+        try pick(&stack, "dusk")
+        try pick(&stack, "faded")
+        XCTAssertEqual(labels(stack), ["Noir", "Faded"])
+        XCTAssertEqual(stack.recipe(after: 1).look?.amount, 0.5)
+        XCTAssertEqual(stack.recipe.look?.id, "faded")
+
+        stack = EditStack()
+        try pick(&stack, "subject-pop")
+        edit(&stack, "Exposure") { $0.masks[0].adjustments[.exposure] = 0.5 }
+        XCTAssertNil(stack.current?.smartLook)
+        try pick(&stack, "noir")
+        try pick(&stack, "deep-sky")
+        XCTAssertEqual(labels(stack), ["Subject Pop", "Deep Sky"])
+        XCTAssertEqual(stack.recipe.masks.map(\.name), ["Subject Pop", "Deep Sky"])
+        XCTAssertNil(stack.recipe.look)
+    }
+
+    func testAWrittenRequestIsNotReplacedByALook() throws {
+        var stack = EditStack()
+        try ask(&stack, "Grainy", "grain", area: true)
+        try pick(&stack, "noir")
+        try pick(&stack, "subject-pop")
+        XCTAssertEqual(labels(stack), ["Grainy", "Subject Pop"])
+        XCTAssertEqual(stack.recipe.look?.request?.words, ["grainy"])
+        XCTAssertEqual(stack.recipe.masks.count, 2, "its mask is back as well")
+    }
+
+    func testALookCanStillBeReplacedAfterSaving() throws {
+        for id in ["noir", "subject-pop"] {
+            var stack = EditStack()
+            try pick(&stack, id)
+            stack = EditStack(try JSONDecoder().decode(EditStack.self, from: JSONEncoder().encode(stack)), for: stack.finished)
+            try pick(&stack, "dusk")
+            XCTAssertEqual(labels(stack), ["Dusk"])
+        }
     }
 
     private func ask(_ stack: inout EditStack, _ name: String, _ control: String, area: Bool = false, startingOver: Bool = false) throws {
@@ -465,6 +550,17 @@ final class StackTests: XCTestCase {
                 switch Int.random(in: 0..<10, using: &dice) {
                 case 0: stack.go(to: Int.random(in: 0...stack.steps.count, using: &dice))
                 case 1: if let step = stack.steps.randomElement(using: &dice) { stack.remove(step.id) }
+                case 2:
+                    let below = stack.recipe(after: max(stack.position - 1, 0)), look = LookLibrary.builtIn.randomElement(using: &dice)!
+                    if Bool.random(using: &dice) {
+                        stack.pickLook(look.name) { $0.setLook(AppliedLook(id: look.id, adjustments: look.adjustments)) }
+                        XCTAssertEqual(stack.recipe.look?.id, look.id, "seed \(seed)")
+                    } else {
+                        let smart = LookLibrary.adaptive.randomElement(using: &dice)!
+                        stack.pickLook(smart.name) { $0.masks.append(smart.mask(.detected(DetectedMask(kind: smart.target, rasterID: "a")))) }
+                        XCTAssertEqual(stack.current?.smartLook?.id, smart.id, "seed \(seed)")
+                    }
+                    XCTAssertTrue((0...stack.steps.count).contains { stack.recipe(after: $0) == below }, "seed \(seed)")
                 default:
                     var recipe = stack.recipe
                     let isAbsolute = change(&recipe, &dice)

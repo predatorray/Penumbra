@@ -6,6 +6,18 @@ struct EditStep: Codable, Equatable, Identifiable {
     var label: String
     var edits: [Edit]
 
+    /// The smart look this step stands for, as long as its mask was left alone.
+    var smartLook: AdaptiveLook? {
+        guard edits.count == 1, case .addMask(let mask) = edits[0] else { return nil }
+        return LookLibrary.adaptive.first { $0.isUntouched(in: mask) }
+    }
+
+    /// A look, or None, was picked here and nothing was done to it since.
+    fileprivate var isPickedLook: Bool {
+        guard edits.count == 1, case .look(let look) = edits[0] else { return smartLook != nil }
+        return look.map { $0.amount == 1 && $0.request == nil } ?? true
+    }
+
     /// Whether a change is about nothing but what this step already changes. Written requests build on each other
     /// and always make a step of their own.
     fileprivate func takesIn(_ change: [Edit]) -> Bool {
@@ -84,14 +96,32 @@ struct EditStack: Equatable {
     mutating func record(_ new: Recipe, as label: String, isAbsolute: Bool = false) {
         let change = Edit.list(from: recipe, to: new, isAbsolute: isAbsolute)
         guard !change.isEmpty else { return }
-        guard let current, current.takesIn(change) else {
-            steps.insert(EditStep(label: label, edits: change), at: position)
-            position += 1
-            return
-        }
+        guard let current, current.takesIn(change) else { return insert(change, as: label) }
         steps[position - 1].take(in: change, from: recipe(after: position - 1), to: new, isAbsolute: isAbsolute, label: label)
         // Back where it started, so there is nothing left to list.
         if steps[position - 1].edits.isEmpty { remove(current.id) }
+    }
+
+    /// Takes in a look picked from the list. It replaces one that was only just picked, so looks can be tried out one
+    /// after another. A look that was adjusted since stays, and the new one becomes a step right after it.
+    mutating func pickLook(_ label: String, _ change: (inout Recipe) -> Void) {
+        let replaced = current.flatMap { $0.isPickedLook ? $0 : nil }
+        let before = replaced == nil ? recipe : recipe(after: position - 1)
+        var new = before
+        change(&new)
+        let edits = Edit.list(from: before, to: new)
+        if let replaced {
+            if edits.isEmpty { remove(replaced.id) } else { steps[position - 1] = EditStep(id: replaced.id, label: label, edits: edits) }
+        } else if edits.contains(where: { if case .look(_?) = $0 { return true } else { return false } }) {
+            insert(edits, as: label)
+        } else {
+            record(new, as: label)
+        }
+    }
+
+    private mutating func insert(_ edits: [Edit], as label: String) {
+        steps.insert(EditStep(label: label, edits: edits), at: position)
+        position += 1
     }
 
     mutating func remove(_ id: UUID) {

@@ -18,6 +18,19 @@ struct AdaptiveLook: Identifiable {
     let name: String
     let target: DetectedMask.Kind
     let adjustments: Adjustments
+
+    func mask(_ source: MaskSource) -> Mask {
+        Mask(name: name, components: [MaskComponent(source: source)], adjustments: adjustments)
+    }
+
+    /// Whether this look made a mask and nothing about it was changed since.
+    func isUntouched(in mask: Mask) -> Bool {
+        guard mask.components.count == 1, case .detected(let found) = mask.components[0].source, found.kind == target else { return false }
+        var made = self.mask(mask.components[0].source)
+        made.id = mask.id
+        made.components[0].id = mask.components[0].id
+        return made == mask
+    }
 }
 
 enum LookLibrary {

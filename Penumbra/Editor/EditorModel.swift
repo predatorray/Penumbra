@@ -138,6 +138,8 @@ final class EditorModel {
     @ObservationIgnored private var gesture = "Edit"
     @ObservationIgnored private var repairing: Task<Void, Never>?
     @ObservationIgnored private var jobs = 0
+    /// Counts the looks that were picked, so one that takes a while to find its area can't replace a later one.
+    @ObservationIgnored private var lookPicks = 0
     @ObservationIgnored private var markupImage: CIImage?
     @ObservationIgnored private var markupKey: (Markup, Point)?
 
@@ -451,7 +453,8 @@ final class EditorModel {
     // MARK: Looks
 
     func apply(_ look: Look?) {
-        edit(look?.name ?? "No Look") { $0.setLook(look.map { AppliedLook(id: $0.id, adjustments: $0.adjustments) }) }
+        lookPicks += 1
+        pickLook(look?.name ?? "No Look") { $0.setLook(look.map { AppliedLook(id: $0.id, adjustments: $0.adjustments) }) }
     }
 
     func apply(_ look: AdaptiveLook) async {
@@ -462,13 +465,21 @@ final class EditorModel {
         case .landscape(let area): kind = .area(area)
         default: kind = .subject
         }
+        lookPicks += 1
+        let pick = lookPicks
         await working("Finding the \(look.target == .sky ? "sky" : "right area")") {
             let source = try await self.detect(kind)
-            self.edit(look.name) {
-                $0.masks.append(Mask(name: look.name, components: [MaskComponent(source: source)], adjustments: look.adjustments))
-            }
+            guard pick == self.lookPicks else { return }
+            self.pickLook(look.name) { $0.masks.append(look.mask(source)) }
         }
     }
+
+    private func pickLook(_ label: String, _ change: (inout Recipe) -> Void) {
+        editStack(label) { $0.pickLook(label, change) }
+    }
+
+    /// The smart look that was just picked, if nothing else was done since.
+    var smartLook: AdaptiveLook? { stack.current?.smartLook }
 
     /// What was asked for so far, when the look in use was written.
     var lookRequest: LookRequest? { recipe.look?.request }

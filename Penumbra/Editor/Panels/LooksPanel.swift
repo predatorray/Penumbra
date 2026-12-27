@@ -89,7 +89,8 @@ struct LooksPanel: View {
     }
 
     private var none: some View {
-        tile(title: "None", isOn: model.recipe.look == nil, image: model.lookPreviews["none"], symbol: "circle.slash") { model.apply(nil as Look?) }
+        tile(title: "None", isOn: model.recipe.look == nil && model.smartLook == nil, image: model.lookPreviews["none"],
+             symbol: "circle.slash") { model.apply(nil as Look?) }
     }
 
     /// Opens the dialog for a look in the user's own words, and shows that look while it is in use.
@@ -112,7 +113,7 @@ struct LooksPanel: View {
 
     private func smart(_ look: AdaptiveLook) -> some View {
         let source = MaskSource.detected(DetectedMask(kind: look.target, rasterID: ""))
-        return tile(title: look.name, isOn: false, image: nil, symbol: source.symbol) { Task { await model.apply(look) } }
+        return tile(title: look.name, isOn: model.smartLook?.id == look.id, image: nil, symbol: source.symbol) { Task { await model.apply(look) } }
             .accessibilityHint("Finds the \(source.title.lowercased()) and adds a mask")
     }
 
