@@ -3,12 +3,13 @@ import SwiftUI
 /// A look described in words: one field and a button.
 struct RequestDialog: View {
     let model: EditorModel
+    /// A popover shrinks around its content, so it has to be told. Nil fills the sheet on an iPhone.
+    let width: CGFloat?
     @State private var words = ""
     @State private var startsOver = false
     @State private var height: CGFloat = 80
     @FocusState private var isTyping: Bool
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var request: String { words.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -45,7 +46,7 @@ struct RequestDialog: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
-        .frame(width: sizeClass == .regular ? 360 : nil)
+        .frame(width: width)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .presentationDetents([.height(height)])
         .presentationBackground(Theme.panel)

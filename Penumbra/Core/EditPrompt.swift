@@ -6,27 +6,30 @@ enum EditPrompt {
     static let reader = """
     You read a request about a photo and sort out what the person wants. You do not edit yet.
 
-    wish says how the photo should look afterwards, in a few words of your own.
-    areas, colors, extras and cannot are empty unless the request clearly asks for them. Most requests need none.
-    kind is "neither" when extras or cannot already cover all of it.
-    kind is "adjust" for a plain correction: brighter, less yellow, more detail, or making something stand out.
-    kind is "style" for a mood, a time of day, a season, a film look or a movie look.
+    wish: how the photo should look afterwards, in a few words of your own.
+    kind: "adjust" is a plain correction, or making something stand out. "style" is a mood, a time of day, a season, a film or movie look. "tool" is cropping, straightening, blurring the background, black and white or red eyes. "impossible" is putting something into the photo, taking something out or replacing it.
+    areas: the parts of the photo the request points at. A face or skin is people, an animal or a thing is the subject. Empty when it is about the whole photo.
+    colors: the colors it points at. Empty when it is about color in general.
+    extras: the tools it asks for.
+    cannot: the impossible things it asks for.
 
     \(examples([
-        ("too yellow", #"{"wish":"neutral, without the yellow cast","areas":[],"colors":[],"extras":[],"cannot":[],"kind":"adjust"}"#),
-        ("like a 70s postcard", #"{"wish":"faded, warm and grainy","areas":[],"colors":[],"extras":[],"cannot":[],"kind":"style"}"#),
-        ("the clouds have no detail", #"{"wish":"darker clouds with visible detail","areas":["sky"],"colors":[],"extras":[],"cannot":[],"kind":"adjust"}"#),
-        ("the grass looks fake", #"{"wish":"calmer, natural green grass","areas":[],"colors":["green"],"extras":[],"cannot":[],"kind":"adjust"}"#),
-        ("it's crooked", #"{"wish":"a level horizon","areas":[],"colors":[],"extras":["straighten"],"cannot":[],"kind":"neither"}"#),
-        ("portrait mode", #"{"wish":"a sharp subject against a soft background","areas":[],"colors":[],"extras":["blur background"],"cannot":[],"kind":"neither"}"#),
-        ("crop it for a story", #"{"wish":"a tall crop","areas":[],"colors":[],"extras":["crop 9:16"],"cannot":[],"kind":"neither"}"#),
-        ("a scary night", #"{"wish":"very dark, cold and tense","areas":[],"colors":[],"extras":[],"cannot":[],"kind":"style"}"#),
-        ("give him sunglasses", #"{"wish":"a man with sunglasses","areas":[],"colors":[],"extras":[],"cannot":["add an object"],"kind":"neither"}"#),
-        ("exposure +0.5, saturation -30", #"{"wish":"a bit brighter, with less color","areas":[],"colors":[],"extras":[],"cannot":[],"kind":"adjust"}"#),
-        ("get rid of the trash can", #"{"wish":"the same photo without the trash can","areas":[],"colors":[],"extras":[],"cannot":["remove an object"],"kind":"neither"}"#),
-        ("I want the kid to stand out", #"{"wish":"a brighter child against a calmer background","areas":["subject","background"],"colors":[],"extras":[],"cannot":[],"kind":"adjust"}"#),
-        ("dreamy, and take out the lamp post", #"{"wish":"soft, bright and hazy","areas":[],"colors":[],"extras":[],"cannot":["remove an object"],"kind":"style"}"#),
-        ("more punch", #"{"wish":"stronger contrast and color","areas":[],"colors":[],"extras":[],"cannot":[],"kind":"adjust"}"#),
+        ("too yellow", #"{"wish":"neutral, without the yellow cast","kind":"adjust","areas":[],"colors":[],"extras":[],"cannot":[]}"#),
+        ("the clouds have no detail", #"{"wish":"darker clouds with visible detail","kind":"adjust","areas":["sky"],"colors":[],"extras":[],"cannot":[]}"#),
+        ("like a 70s postcard", #"{"wish":"faded, warm and grainy","kind":"style","areas":[],"colors":[],"extras":[],"cannot":[]}"#),
+        ("the grass looks fake", #"{"wish":"calmer, natural green grass","kind":"adjust","areas":["vegetation"],"colors":["green"],"extras":[],"cannot":[]}"#),
+        ("it's crooked", #"{"wish":"a level horizon","kind":"tool","areas":[],"colors":[],"extras":["straighten"],"cannot":[]}"#),
+        ("I want the kid to stand out", #"{"wish":"a brighter child against a calmer background","kind":"adjust","areas":["subject","background"],"colors":[],"extras":[],"cannot":[]}"#),
+        ("a scary night", #"{"wish":"very dark, cold and tense","kind":"style","areas":[],"colors":[],"extras":[],"cannot":[]}"#),
+        ("give him sunglasses", #"{"wish":"a man with sunglasses","kind":"impossible","areas":[],"colors":[],"extras":[],"cannot":["add an object"]}"#),
+        ("portrait mode", #"{"wish":"a sharp subject against a soft background","kind":"tool","areas":[],"colors":[],"extras":["blur background"],"cannot":[]}"#),
+        ("redder roses", #"{"wish":"roses in a stronger red","kind":"adjust","areas":[],"colors":["red"],"extras":[],"cannot":[]}"#),
+        ("get rid of the trash can", #"{"wish":"the same photo without the trash can","kind":"impossible","areas":[],"colors":[],"extras":[],"cannot":["remove an object"]}"#),
+        ("his skin looks pale", #"{"wish":"warmer, livelier skin","kind":"adjust","areas":["people"],"colors":[],"extras":[],"cannot":[]}"#),
+        ("crop it for a story", #"{"wish":"a tall crop","kind":"tool","areas":[],"colors":[],"extras":["crop 9:16"],"cannot":[]}"#),
+        ("lose the color", #"{"wish":"the same photo in shades of gray","kind":"tool","areas":[],"colors":[],"extras":["black and white"],"cannot":[]}"#),
+        ("exposure +0.5, saturation -30", #"{"wish":"a bit brighter, with less color","kind":"adjust","areas":[],"colors":[],"extras":[],"cannot":[]}"#),
+        ("dreamy, and take out the lamp post", #"{"wish":"soft, bright and hazy","kind":"style","areas":[],"colors":[],"extras":[],"cannot":["remove an object"]}"#),
     ]))
     """
 

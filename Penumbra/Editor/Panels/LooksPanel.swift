@@ -102,7 +102,7 @@ struct LooksPanel: View {
              image: model.lookRequest == nil ? nil : model.lookPreviews[LookRequest.lookID], symbol: "character.cursor.ibeam") { model.isDescribing = true }
             .disabled(model.isWritingLook)
             .accessibilityHint("Edits the photo the way you describe it")
-            .popover(isPresented: $model.isDescribing) { RequestDialog(model: model) }
+            .popover(isPresented: $model.isDescribing) { RequestDialog(model: model, width: isCompact ? nil : 360) }
     }
 
     private func tile(_ look: Look) -> some View {

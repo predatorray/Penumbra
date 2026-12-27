@@ -40,7 +40,7 @@ struct LookWriter {
         try Task.checkCancellation()
 
         var plan = EditPlan()
-        if reading.kind != .neither {
+        if reading.needsSettings {
             plan = try await fill(EditPlan.form(for: reading), reading.kind == .style ? .stylist : .adjuster,
                                   EditPrompt.plan(request, reading: reading, brief: brief, earlier: earlier))
         }

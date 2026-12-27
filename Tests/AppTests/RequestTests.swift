@@ -72,7 +72,7 @@ final class RequestTests: XCTestCase {
 
     func testAnImpossibleRequestSaysSoAndChangesNothing() async throws {
         let editor = try await openEditor()
-        PlanningModels.stand = Script(reading: #"{"wish":"no boat","kind":"neither","areas":[],"colors":[],"extras":[],"cannot":["remove an object"]}"#)
+        PlanningModels.stand = Script(reading: #"{"wish":"no boat","kind":"impossible","areas":[],"colors":[],"extras":[],"cannot":["remove an object"]}"#)
         await ask("remove the boat", editor)
         XCTAssertTrue(editor.recipe.isUnedited)
         XCTAssertEqual(editor.message, EditReading.Limit.removing.advice)

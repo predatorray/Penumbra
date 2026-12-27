@@ -18,7 +18,8 @@ enum ColorName: String, Codable, CaseIterable {
 /// What a request asks for.
 struct EditReading: Codable, Equatable {
     enum Kind: String, Codable, CaseIterable {
-        case adjust, style, neither
+        /// The last two leave no settings to choose: all of it is in `extras` or in `cannot`.
+        case adjust, style, tool, impossible
     }
 
     /// Changes that are a matter of yes or no.
@@ -35,23 +36,31 @@ struct EditReading: Codable, Equatable {
 
     /// Said first, so the choices after it follow from an understanding of the request.
     var wish = ""
+    var kind = Kind.adjust
     var areas: [EditArea] = []
     var colors: [ColorName] = []
     var extras: [Extra] = []
     var cannot: [Limit] = []
-    /// Said last, when it is clear what is left to do.
-    var kind = Kind.adjust
+
+    /// Whether there is anything to set. A tool the model speaks of but doesn't name may well be a slider.
+    var needsSettings: Bool {
+        switch kind {
+        case .adjust, .style: return true
+        case .tool: return extras.isEmpty
+        case .impossible: return false
+        }
+    }
 
     /// - Parameter areas: what this photo has, so the model cannot pick a sky that is not there. With nothing
     ///   found the whole photo is the one choice, because a choice needs at least one.
     static func form(areas: [EditArea]) -> PlanSchema {
         .object([
             .init("wish", "how the photo should look afterwards", .text),
-            .init("areas", "parts of the photo it names", .list(.choice((areas.isEmpty ? [.photo] : areas).map(\.rawValue)), upTo: 2)),
-            .init("colors", "colors it names", .list(.choice(ColorName.allCases.map(\.rawValue)), upTo: 2)),
-            .init("extras", "only when asked for", .list(.choice(Extra.allCases.map(\.rawValue)), upTo: 2)),
-            .init("cannot", "things no slider can do", .list(.choice(Limit.allCases.map(\.rawValue)), upTo: 2)),
-            .init("kind", "what is left to do", .choice(Kind.allCases.map(\.rawValue))),
+            .init("kind", "", .choice(Kind.allCases.map(\.rawValue))),
+            .init("areas", "parts of the photo it points at", .list(.choice((areas.isEmpty ? [.photo] : areas).map(\.rawValue)), upTo: 2)),
+            .init("colors", "colors it points at", .list(.choice(ColorName.allCases.map(\.rawValue)), upTo: 2)),
+            .init("extras", "tools it asks for", .list(.choice(Extra.allCases.map(\.rawValue)), upTo: 2)),
+            .init("cannot", "impossible things it asks for", .list(.choice(Limit.allCases.map(\.rawValue)), upTo: 2)),
         ])
     }
 }

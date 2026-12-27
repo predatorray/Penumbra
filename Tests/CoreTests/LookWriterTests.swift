@@ -105,9 +105,9 @@ final class LookWriterTests: XCTestCase {
         XCTAssertEqual(names(EditReading()), ["steps", "name"])
         XCTAssertEqual(names(EditReading(colors: [.green])), ["colors", "steps", "name"])
         XCTAssertEqual(names(EditReading(kind: .style)), ["look", "steps", "tints", "name"])
-        guard case .object(let fields) = EditReading.form(areas: [.sky]), case .list(.choice(let areas), _) = fields[1].schema else { return XCTFail() }
+        guard case .object(let fields) = EditReading.form(areas: [.sky]), case .list(.choice(let areas), _) = fields[2].schema else { return XCTFail() }
         XCTAssertEqual(areas, ["sky"], "nothing that is not in the photo")
-        guard case .object(let bare) = EditReading.form(areas: []), case .list(.choice(let none), _) = bare[1].schema else { return XCTFail() }
+        guard case .object(let bare) = EditReading.form(areas: []), case .list(.choice(let none), _) = bare[2].schema else { return XCTFail() }
         XCTAssertFalse(none.isEmpty, "Apple's model does not take a choice of nothing")
     }
 
@@ -203,8 +203,8 @@ final class LookWriterTests: XCTestCase {
         XCTAssertTrue(written.edit.global.isMonochrome)
         XCTAssertEqual(written.edit.global.grading.shadows.hue, HueBand.aqua.hueAngle)
 
-        let neither = Script(answers: [.reader: #"{"wish":"square","kind":"neither","areas":[],"colors":[],"extras":["crop square"],"cannot":["add an object"]}"#])
-        let cropped = try await LookWriter(model: neither) { _, _ in PhotoMeasure() }.write("square, with a cat", brief: PhotoBrief())
+        let tool = Script(answers: [.reader: #"{"wish":"square","kind":"tool","areas":[],"colors":[],"extras":["crop square"],"cannot":["add an object"]}"#])
+        let cropped = try await LookWriter(model: tool) { _, _ in PhotoMeasure() }.write("square, with a cat", brief: PhotoBrief())
         XCTAssertEqual(cropped.edit.aspect?.ratio, .square)
         XCTAssertTrue(cropped.edit.global.isNeutral)
         XCTAssertEqual(cropped.reading.cannot, [.adding])
