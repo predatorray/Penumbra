@@ -193,11 +193,13 @@ final class LookWriterTests: XCTestCase {
         XCTAssertNil(check.correction(after: after))
     }
 
-    func testABrightSkyIsNotPulledDownAgainAndAgain() async {
-        var bright = PhotoMeasure()
-        bright.blown = 0.3
-        let settled = await EditCheck(EditPlan(), before: PhotoMeasure()).settle(Adjustments()) { _ in bright }
-        XCTAssertEqual(settled[.highlights], -30)
+    func testABrightSkyIsPulledDownOnlyUntilItsDetailIsBack() async {
+        let settled = await EditCheck(EditPlan(), before: PhotoMeasure()).settle(Adjustments()) { settings in
+            var after = PhotoMeasure()
+            after.blown = settings[.highlights] <= -10 ? 0 : 0.37
+            return after
+        }
+        XCTAssertEqual(settled[.highlights], -10)
     }
 
     func testDarkeningIsNotMistakenForLessContrast() {
