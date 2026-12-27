@@ -381,11 +381,12 @@ final class EditorModel {
         }
         var angle: Double?
         if planned.straightens, let renderer, let detector { angle = try? await detector.horizon(in: await renderer.analysisPhoto(recipe)) }
+        var canBlur = false
         if planned.blur != nil {
             activity = "Measuring depth"
             try? await prepareDepth()
+            canBlur = await renderer?.hasDepth ?? false
         }
-        let canBlur = planned.blur != nil && (await renderer?.hasDepth ?? false)
         try Task.checkCancellation()
         guard !planned.global.isNeutral || !masks.isEmpty || angle != nil || canBlur || planned.fixesRedEye || planned.aspect != nil else { return false }
         let size = photoSize
