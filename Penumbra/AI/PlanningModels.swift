@@ -85,7 +85,8 @@ struct AppleModel: PlanningModel {
             let schema = try GenerationSchema(root: form.dynamic(named: "Answer"), dependencies: [])
             let answer = try await session.respond(schema: schema, options: options) {
                 #if compiler(>=6.4)
-                if #available(iOS 27.0, *), let photo, SystemLanguageModel.default.capabilities.contains(.vision) {
+                // Not for the reader, which takes everything it is given for part of the request.
+                if #available(iOS 27.0, *), role != .reader, let photo, SystemLanguageModel.default.capabilities.contains(.vision) {
                     Attachment(photo)
                 }
                 #endif

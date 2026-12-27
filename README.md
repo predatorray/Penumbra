@@ -75,7 +75,7 @@ What happens in between (`LookWriter`):
 4. Plain code turns the words into slider values, tries them on a small copy of the photo and measures the outcome. If
    "brighter" didn't get brighter, or the highlights blew out, it corrects the values before you see them.
 
-From iOS 27 on the model also looks at the photo itself. All instructions are in `EditPrompt.swift`. After changing
+From iOS 27 on the model also looks at the photo itself when it picks settings. All instructions are in `EditPrompt.swift`. After changing
 them, run `RequestTests` on a device with Apple Intelligence: it tries a set of requests on the real model, which
 simulators and CI don't have.
 
