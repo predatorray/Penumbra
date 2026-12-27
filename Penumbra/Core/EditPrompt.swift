@@ -26,6 +26,7 @@ enum EditPrompt {
         ("redder roses", #"{"wish":"roses in a stronger red","kind":"adjust","areas":[],"colors":["red"],"extras":[],"cannot":[]}"#),
         ("get rid of the trash can", #"{"wish":"the same photo without the trash can","kind":"impossible","areas":[],"colors":[],"extras":[],"cannot":["remove an object"]}"#),
         ("his skin looks pale", #"{"wish":"warmer, livelier skin","kind":"adjust","areas":["people"],"colors":[],"extras":[],"cannot":[]}"#),
+        ("so foggy", #"{"wish":"clear air and stronger contrast","kind":"adjust","areas":[],"colors":[],"extras":[],"cannot":[]}"#),
         ("crop it for a story", #"{"wish":"a tall crop","kind":"tool","areas":[],"colors":[],"extras":["crop 9:16"],"cannot":[]}"#),
         ("lose the color", #"{"wish":"the same photo in shades of gray","kind":"tool","areas":[],"colors":[],"extras":["black and white"],"cannot":[]}"#),
         ("exposure +0.5, saturation -30", #"{"wish":"a bit brighter, with less color","kind":"adjust","areas":[],"colors":[],"extras":[],"cannot":[]}"#),

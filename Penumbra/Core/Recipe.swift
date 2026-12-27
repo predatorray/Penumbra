@@ -45,11 +45,10 @@ struct AppliedLook: Codable, Equatable {
 struct LookRequest: Codable, Equatable {
     static let lookID = "request"
 
-    /// What was asked, oldest first.
+    /// What was asked, oldest first. Starts with the name of the look it was built on, if there was one.
     var words: [String]
     var name: String
     var maskIDs: [UUID] = []
-    var addsBlur = false
 }
 
 /// Every edit made to one photo. The original file is never modified; this is what gets saved.
@@ -75,12 +74,10 @@ struct Recipe: Codable, Equatable {
         return look.adjustments.scaled(by: look.amount).adding(global)
     }
 
-    /// Swaps the look. Masks and blur that came with a written request leave with it.
+    /// Swaps the look. Masks that came with a written request leave with it.
     mutating func setLook(_ new: AppliedLook?) {
         if let old = look?.request {
-            let kept = new?.request
-            masks.removeAll { old.maskIDs.contains($0.id) && kept?.maskIDs.contains($0.id) != true }
-            if old.addsBlur, kept?.addsBlur != true { blur = LensBlur() }
+            masks.removeAll { old.maskIDs.contains($0.id) && new?.request?.maskIDs.contains($0.id) != true }
         }
         look = new
     }

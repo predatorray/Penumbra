@@ -325,9 +325,14 @@ final class EditorModel {
 
     /// What was asked for so far, when the look in use was written.
     var lookRequest: LookRequest? { recipe.look?.request }
+    var lookName: String? {
+        recipe.look.map { look in
+            look.request?.name ?? (settings.savedLooks + LookLibrary.builtIn).first { $0.id == look.id }?.name ?? "Look"
+        }
+    }
     var isWritingLook: Bool { writing != nil }
 
-    /// Makes a look from a written request. With one already in place, the new request builds on it.
+    /// Edits the photo as described. The result builds on the look in use and takes its place.
     func writeLook(_ words: String, startingOver: Bool = false) {
         guard writing == nil else { return }
         requestDraft = words
@@ -348,7 +353,7 @@ final class EditorModel {
     /// - Parameter areas: filled with the masks that were needed to try the edit out.
     private func plan(_ words: String, startingOver: Bool, areas: inout [EditArea: DetectedMask]) async throws -> LookWriter.Result {
         var base = recipe
-        if startingOver || base.look?.request == nil { base.setLook(nil) }
+        if startingOver { base.setLook(nil) }
         var flat = base
         flat.geometry = GeometryEdit()
         guard let renderer, let detector, let still = await renderer.still(base, longSide: 512),
@@ -368,7 +373,7 @@ final class EditorModel {
             if found[area] == nil, case .detected(let mask) = try? await self.detect(area.selection) { found[area] = mask }
             guard let mask = found[area] else { return nil }
             return await renderer.measure(settings, on: whole, within: mask)
-        }.write(words, brief: brief, earlier: base.look?.request?.words ?? [])
+        }.write(words, brief: brief, earlier: base.look.map { $0.request?.words ?? [lookName ?? ""] } ?? [])
     }
 
     /// Makes the change as one step. False when nothing came of it.
@@ -389,9 +394,9 @@ final class EditorModel {
         }
         try Task.checkCancellation()
         guard !planned.global.isNeutral || !masks.isEmpty || angle != nil || canBlur || planned.fixesRedEye || planned.aspect != nil else { return false }
-        let size = photoSize
+        let size = photoSize, base = lookName
         edit(planned.name.isEmpty ? "Describe" : planned.name) {
-            $0.add(planned, words: words, startingOver: startingOver, found: masks, angle: angle, canBlur: canBlur, source: size)
+            $0.add(planned, words: words, to: base, startingOver: startingOver, found: masks, angle: angle, canBlur: canBlur, source: size)
         }
         if tool == .crop { refreshCropFrame() }
         await loadRequestPreview()

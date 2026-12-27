@@ -128,7 +128,6 @@ extension BandShift {
     }
 }
 
-
 extension Recipe {
     /// Turns the look's current strength into its full strength, ready for more to go on top.
     mutating func settleLookAmount() {
@@ -141,25 +140,26 @@ extension Recipe {
         }
     }
 
-    /// Puts a planned edit in the look slot, on top of an earlier written look unless starting over.
+    /// Makes a planned edit on top of the look in use. Light and color go into the look slot. Cropping, blur and
+    /// red eyes are edits of their own, which leave the look alone and stay when it goes.
     /// - Parameters:
+    ///   - lookName: what the look in use is called.
+    ///   - startingOver: drops the look in use first.
     ///   - found: the planned areas that were found in the photo, ready to use.
     ///   - angle: degrees that level the horizon, when that was asked for and there is one.
-    mutating func add(_ planned: PlannedEdit, words: String, startingOver: Bool = false, found: [Mask] = [], angle: Double? = nil,
-                      canBlur: Bool = false, source size: Point) {
-        if startingOver || look?.request == nil { setLook(nil) }
-        settleLookAmount()
-        var request = look?.request ?? LookRequest(words: [], name: "")
-        request.words.append(words)
-        request.name = planned.name.isEmpty ? "Yours" : planned.name
-        request.maskIDs += found.map(\.id)
-        masks += found
-        if let strength = planned.blur, canBlur, !blur.isEnabled {
-            blur = LensBlur(isEnabled: true, amount: strength)
-            request.addsBlur = true
+    mutating func add(_ planned: PlannedEdit, words: String, to lookName: String? = nil, startingOver: Bool = false, found: [Mask] = [],
+                      angle: Double? = nil, canBlur: Bool = false, source size: Point) {
+        if startingOver { setLook(nil) }
+        if !planned.global.isNeutral || !found.isEmpty {
+            settleLookAmount()
+            var request = look?.request ?? LookRequest(words: look == nil ? [] : [lookName ?? "Look"], name: "")
+            request.words.append(words)
+            request.name = planned.name.isEmpty ? words : planned.name
+            request.maskIDs += found.map(\.id)
+            masks += found
+            look = AppliedLook(id: LookRequest.lookID, adjustments: (look?.adjustments ?? Adjustments()).adding(planned.global), request: request)
         }
-        look = AppliedLook(id: LookRequest.lookID, adjustments: (look?.adjustments ?? Adjustments()).adding(planned.global), request: request)
-
+        if let strength = planned.blur, canBlur, !blur.isEnabled { blur = LensBlur(isEnabled: true, amount: strength) }
         if planned.fixesRedEye { fixesRedEye = true }
         if let angle { geometry.straighten = min(max(geometry.isFlipped ? -angle : angle, -45), 45) }
         if let aspect = planned.aspect {

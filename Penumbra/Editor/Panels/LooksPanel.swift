@@ -83,13 +83,9 @@ struct LooksPanel: View {
     // MARK: Pieces
 
     private func amount(_ look: AppliedLook) -> some View {
-        EditRow(model: model, title: name(of: look), value: look.amount, range: 0...1.5, neutral: 1) { v in
+        EditRow(model: model, title: model.lookName ?? "", value: look.amount, range: 0...1.5, neutral: 1) { v in
             model.update { $0.setLookAmount(v) }
         }
-    }
-
-    private func name(of look: AppliedLook) -> String {
-        look.request?.name ?? (model.settings.savedLooks + LookLibrary.builtIn).first { $0.id == look.id }?.name ?? "Look"
     }
 
     private var none: some View {

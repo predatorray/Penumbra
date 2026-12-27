@@ -62,8 +62,8 @@ The tile beside None opens a text field: "warmer, and calm the greens", "make th
 morning". It needs Apple Intelligence, so iOS 26 or later on a device that has it switched on. Everywhere else the
 tile is not shown. The request and the photo stay on the device.
 
-The result is a look like any other. One undo removes it, the amount slider fades it, and masks it made can be
-edited by hand. Asking again builds on it, and Start Over begins from scratch.
+The result builds on the look in use and takes its place. One undo removes it, the amount slider fades it, and masks
+it made can be edited by hand. Asking again builds on it further, and Start Over begins from scratch.
 
 What happens in between (`LookWriter`):
 

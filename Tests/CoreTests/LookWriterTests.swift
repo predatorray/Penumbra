@@ -229,27 +229,42 @@ final class LookWriterTests: XCTestCase {
         PlannedEdit(try JSONDecoder().decode(EditPlan.self, from: Data(json.utf8)), extras: extras)
     }
 
-    func testAWrittenLookTakesItsMasksAndBlurWithIt() throws {
+    func testAWrittenLookBuildsOnTheLookInUseAndTakesItsMasksWithIt() throws {
+        let dusk = try XCTUnwrap(LookLibrary.builtIn.first { $0.name == "Dusk" })
         var recipe = Recipe()
-        recipe.look = AppliedLook(id: "noir", adjustments: LookLibrary.builtIn[15].adjustments)
+        recipe.look = AppliedLook(id: dusk.id, adjustments: dusk.adjustments)
         let mine = Mask(name: "Mine", components: [])
         recipe.masks = [mine]
-        let edit = try planned(#"{"steps":[{"control":"contrast","amount":"more"}],"name":"Bold"}"#, extras: [.blur, .wide])
+        let edit = try planned(#"{"steps":[{"control":"contrast","amount":"more"}],"name":"Bold"}"#)
         let sky = Mask(name: "Sky", components: [], adjustments: Adjustments([.exposure: -1]))
-        recipe.add(edit, words: "bold", found: [sky], canBlur: true, source: Point(4000, 3000))
-        XCTAssertEqual(recipe.effectiveGlobal, edit.global, "it replaces a look from the library")
+        recipe.add(edit, words: "bold", to: "Dusk", found: [sky], source: Point(4000, 3000))
+        XCTAssertEqual(recipe.effectiveGlobal, dusk.adjustments.adding(edit.global))
+        XCTAssertEqual(recipe.look?.request?.words, ["Dusk", "bold"])
         XCTAssertEqual(recipe.masks.map(\.name), ["Mine", "Sky"])
-        XCTAssertTrue(recipe.blur.isEnabled)
-        let shape = recipe.geometry.outputSize(source: Point(4000, 3000))
-        XCTAssertEqual(shape.x / shape.y, 16.0 / 9, accuracy: 0.01)
 
         recipe.setLookAmount(0.5)
         XCTAssertEqual(recipe.masks.map(\.amount), [1, 0.5])
-        XCTAssertEqual(recipe.effectiveGlobal[.contrast], edit.global[.contrast] / 2)
-
         recipe.setLook(nil)
         XCTAssertEqual(recipe.masks, [mine])
-        XCTAssertFalse(recipe.blur.isEnabled)
+        XCTAssertTrue(recipe.effectiveGlobal.isNeutral)
+    }
+
+    func testCropsAndBlurLeaveTheLookAlone() throws {
+        var recipe = Recipe()
+        let noir = AppliedLook(id: "noir", amount: 0.7, adjustments: Adjustments([.contrast: 30]))
+        recipe.look = noir
+        recipe.add(PlannedEdit(EditPlan(), extras: [.blur, .wide, .straighten]), words: "wide and level", angle: 2, canBlur: true, source: Point(4000, 3000))
+        XCTAssertEqual(recipe.look, noir)
+        XCTAssertTrue(recipe.blur.isEnabled)
+        XCTAssertEqual(recipe.geometry.straighten, 2)
+        let shape = recipe.geometry.outputSize(source: Point(4000, 3000))
+        XCTAssertEqual(shape.x / shape.y, 16.0 / 9, accuracy: 0.01)
+    }
+
+    func testALookWithoutANameIsCalledWhatWasAsked() {
+        var recipe = Recipe()
+        recipe.add(PlannedEdit(EditPlan(), extras: [.blackAndWhite]), words: "black and white", source: Point(3, 2))
+        XCTAssertEqual(recipe.look?.request?.name, "black and white")
     }
 
     func testBuildingOnAFadedLookKeepsWhatIsOnScreen() throws {

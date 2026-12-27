@@ -15,7 +15,7 @@ struct RequestDialog: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let last = model.lookRequest?.words.last, !startsOver {
+            if let last = model.lookRequest?.words.last ?? model.lookName, !startsOver {
                 HStack(spacing: 12) {
                     Text("Adds to “\(last)”").foregroundStyle(Theme.dim).lineLimit(1)
                     Spacer(minLength: 0)
