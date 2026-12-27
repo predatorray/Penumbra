@@ -67,6 +67,9 @@ into that step. A control the step doesn't cover starts a new step right after i
 to see the change carried through. The trash button takes out the selected step; for any other, hold it and choose
 Remove. Undo brings back what you changed or took out.
 
+Looks are there to be tried out: picking one right after another replaces it, smart looks included. Once you have
+adjusted a look or made any other edit, the next look you pick becomes a step of its own.
+
 When steps are made again:
 
 - Sliders add up. If one step sets contrast to +20 and a later one moves it on to +30, taking out the first leaves

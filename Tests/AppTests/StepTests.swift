@@ -139,6 +139,44 @@ final class StepTests: XCTestCase {
         XCTAssertEqual(Set(editor.stack.steps.map(\.label)), [try XCTUnwrap(LookLibrary.starters.first?.name), Panel.light.title])
     }
 
+    func testTryingOutLooksIsOneStepAndUndoGoesBackThroughThem() async throws {
+        let editor = try await openEditor()
+        drag(.exposure, to: 1, in: editor)
+        let looks = LookLibrary.starters.prefix(3)
+        for look in looks { editor.apply(look) }
+        XCTAssertEqual(editor.stack.steps.map(\.label), ["Exposure", looks[2].name])
+        XCTAssertEqual(editor.recipe.look?.id, looks[2].id)
+        XCTAssertEqual(editor.recipe.global[.exposure], 1)
+        editor.undo()
+        XCTAssertEqual(editor.recipe.look?.id, looks[1].id)
+        editor.apply(nil as Look?)
+        XCTAssertEqual(editor.stack.steps.map(\.label), ["Exposure"])
+    }
+
+    func testASmartLookTakesTurnsWithTheOthers() async throws {
+        guard ModelLibrary.Model.scene.isBundled else { throw XCTSkip("The scene model is not in this build") }
+        let editor = try await openEditor()
+        let noir = try XCTUnwrap(LookLibrary.starters.first { $0.id == "noir" })
+        editor.apply(noir)
+        for look in LookLibrary.adaptive where look.target == .sky {
+            await editor.apply(look)
+            XCTAssertNil(editor.message)
+            XCTAssertEqual(editor.stack.steps.map(\.label), [look.name])
+            XCTAssertEqual(editor.recipe.masks.map(\.name), [look.name])
+            XCTAssertNil(editor.recipe.look)
+            XCTAssertEqual(editor.smartLook?.id, look.id)
+        }
+        // Another look is picked while the sky is still being looked for.
+        let sky = try XCTUnwrap(LookLibrary.adaptive.first { $0.target == .sky })
+        let search = Task { await editor.apply(sky) }
+        for _ in 0..<1000 where editor.activity == nil { await Task.yield() }
+        XCTAssertNotNil(editor.activity)
+        editor.apply(noir)
+        await search.value
+        XCTAssertEqual(editor.stack.steps.map(\.label), [noir.name])
+        XCTAssertTrue(editor.recipe.masks.isEmpty)
+    }
+
     func testAStepOpensTheControlsItWasMadeWith() async throws {
         let editor = try await edited()
         editor.insertTestMask()
