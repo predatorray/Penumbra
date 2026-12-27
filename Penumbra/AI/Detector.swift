@@ -77,6 +77,14 @@ actor Detector {
         return -Double(angle) * 180 / .pi
     }
 
+    /// Plain words for what is in the photo, surest first.
+    func labels(in photo: CIImage) throws -> [String] {
+        let request = VNClassifyImageRequest()
+        try VNImageRequestHandler(ciImage: photo.atOrigin, options: [:]).perform([request])
+        return (request.results ?? []).filter { $0.confidence > 0.5 }.sorted { $0.confidence > $1.confidence }
+            .map { $0.identifier.replacingOccurrences(of: "_", with: " ") }
+    }
+
     private func raster(_ buffer: CVPixelBuffer, like photo: CIImage) -> GrayRaster {
         let size = maskSize(photo)
         return io.gray(CIImage(cvPixelBuffer: buffer, options: [.colorSpace: NSNull()]), width: size.width, height: size.height)
@@ -112,6 +120,16 @@ actor Detector {
         let mask = area.raster(from: scene.classes, width: scene.width, height: scene.height, labels: scene.labels)
         guard mask.coverage > 0.002 else { throw PenumbraError.nothingFound(area.title.lowercased()) }
         return mask
+    }
+
+    /// Everything a language model should know about what is where. Anything that can't be found is left out.
+    func brief(of photo: CIImage) async -> PhotoBrief {
+        var brief = PhotoBrief(isLandscape: photo.extent.width >= photo.extent.height)
+        brief.labels = (try? labels(in: photo)) ?? []
+        brief.people = (try? people(in: photo).count) ?? 0
+        if let share = try? subject(in: photo).coverage, (0.02...0.9).contains(share) { brief.areas = [.subject, .background] }
+        brief.areas += ((try? await scene(in: photo).areas) ?? []).compactMap { EditPlan.Area(rawValue: $0.rawValue) }
+        return brief
     }
 
     // MARK: Any object (SAM 2.1)

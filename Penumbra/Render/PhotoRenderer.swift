@@ -276,6 +276,19 @@ actor PhotoRenderer {
                                              options: [.lossyQuality: 0.82])
     }
 
+    /// A small finished picture to try settings on.
+    func still(_ recipe: Recipe, longSide: CGFloat) -> CIImage? {
+        let image = picture(RenderJob(recipe: recipe), photo: basePhoto(recipe, full: false), scale: source.proxyScale)
+        return rasterize(image.scaled(by: min(longSide / image.longSide, 1)).integral)
+    }
+
+    /// Light and color of a still after some settings are applied to it.
+    func measure(_ adjustments: Adjustments, on still: CIImage) -> PhotoMeasure {
+        let image = RenderPipeline.finish(RenderPipeline.apply(adjustments, to: still), adjustments, markup: nil)
+        let scale = min(160 / image.longSide, 1)
+        return PhotoMeasure(io.rgb(image, width: max(Int(image.extent.width * scale), 1), height: max(Int(image.extent.height * scale), 1)))
+    }
+
     /// Small previews of each look, for the strip.
     func lookPreviews(_ looks: [Look], recipe: Recipe, longSide: CGFloat) -> [String: CGImage] {
         var base = recipe

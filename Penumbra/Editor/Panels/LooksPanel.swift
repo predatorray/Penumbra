@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct LooksPanel: View {
-    let model: EditorModel
+    @Bindable var model: EditorModel
     @State private var isNaming = false
     @State private var name = ""
     @Environment(\.isCompactEditor) private var isCompact
@@ -35,6 +35,7 @@ struct LooksPanel: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 8) {
                     none.frame(width: 68)
+                    if PlanningModels.isAvailable { described.frame(width: 68) }
                     ForEach(LookLibrary.adaptive) { look in smart(look).frame(width: 68) }
                     ForEach(groups, id: \.title) { group in
                         Rectangle().fill(Theme.line).frame(width: 1, height: 68)
@@ -60,7 +61,10 @@ struct LooksPanel: View {
             ForEach(groups, id: \.title) { group in
                 section(group.title) {
                     LazyVGrid(columns: columns, spacing: 12) {
-                        if group.title == groups.first?.title { none }
+                        if group.title == groups.first?.title {
+                            none
+                            if PlanningModels.isAvailable { described }
+                        }
                         ForEach(group.looks) { tile($0) }
                     }
                 }
@@ -80,16 +84,25 @@ struct LooksPanel: View {
 
     private func amount(_ look: AppliedLook) -> some View {
         EditRow(model: model, title: name(of: look), value: look.amount, range: 0...1.5, neutral: 1) { v in
-            model.update { $0.look?.amount = v }
+            model.update { $0.setLookAmount(v) }
         }
     }
 
     private func name(of look: AppliedLook) -> String {
-        (model.settings.savedLooks + LookLibrary.builtIn).first { $0.id == look.id }?.name ?? "Look"
+        look.request?.name ?? (model.settings.savedLooks + LookLibrary.builtIn).first { $0.id == look.id }?.name ?? "Look"
     }
 
     private var none: some View {
         tile(title: "None", isOn: model.recipe.look == nil, image: model.lookPreviews["none"], symbol: "circle.slash") { model.apply(nil as Look?) }
+    }
+
+    /// Opens the dialog for a look in the user's own words, and shows that look while it is in use.
+    private var described: some View {
+        tile(title: model.lookRequest?.name ?? "Describe", isOn: model.lookRequest != nil,
+             image: model.lookRequest == nil ? nil : model.lookPreviews[LookRequest.lookID], symbol: "character.cursor.ibeam") { model.isDescribing = true }
+            .disabled(model.isWritingLook)
+            .accessibilityHint("Edits the photo the way you describe it")
+            .popover(isPresented: $model.isDescribing) { RequestDialog(model: model) }
     }
 
     private func tile(_ look: Look) -> some View {
@@ -107,11 +120,11 @@ struct LooksPanel: View {
             .accessibilityHint("Finds the \(source.title.lowercased()) and adds a mask")
     }
 
-    private var canSave: Bool { !model.recipe.global.isNeutral }
+    private var canSave: Bool { !model.recipe.global.isNeutral || model.lookRequest != nil }
     private var saveTile: some View { tile(title: "Save", isOn: false, image: nil, symbol: "plus") { startNaming() } }
 
     private func startNaming() {
-        name = ""
+        name = model.lookRequest?.name ?? ""
         isNaming = true
     }
 

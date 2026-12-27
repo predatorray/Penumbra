@@ -94,7 +94,11 @@ struct CanvasStage: View {
 
     @ViewBuilder private var notice: some View {
         if let activity = model.activity {
-            Pill { ProgressView().controlSize(.small).tint(Theme.text); Text(activity) }
+            Pill {
+                ProgressView().controlSize(.small).tint(Theme.text)
+                Text(activity)
+                if model.isWritingLook { Button("Cancel") { model.stopWriting() }.foregroundStyle(Theme.accent) }
+            }
         } else if let hint = pickHint {
             Pill {
                 Text(hint)
@@ -230,7 +234,7 @@ struct EditorShortcuts: View {
     private func key(_ title: String, _ key: KeyEquivalent, _ modifiers: EventModifiers = .command, _ action: @escaping () -> Void) -> some View {
         // Plain letters must reach a text field that is being typed in.
         Button(title, action: action).keyboardShortcut(key, modifiers: modifiers)
-            .disabled(modifiers.isEmpty && model.selectedTextID != nil)
+            .disabled(modifiers.isEmpty && (model.selectedTextID != nil || model.isDescribing))
             .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
     }
 }
