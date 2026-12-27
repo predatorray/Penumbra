@@ -44,7 +44,9 @@ struct EditCheck: Equatable {
     }
 
     /// Settings to add on top, or nil when the edit is good as it is.
-    func correction(after: PhotoMeasure) -> Adjustments? {
+    /// - Parameter protects: whether to pull back lost highlights and shadows. Done over and over, that turns a
+    ///   bright sky gray.
+    func correction(after: PhotoMeasure, protects: Bool = true) -> Adjustments? {
         var fix = Adjustments()
         for (axis, aim) in aims {
             let got = change(axis, to: after) * (aim < 0 ? -1 : 1), low = abs(aim) * 0.7, high = abs(aim) * 1.8 + 0.5
@@ -58,11 +60,11 @@ struct EditCheck: Equatable {
             case .color: fix[.saturation] = missing * 12
             }
         }
-        if after.blown > before.blown + 0.04, aims[.brightness] ?? 0 < 3 {
+        if protects, after.blown > before.blown + 0.04, aims[.brightness] ?? 0 < 3 {
             fix[.highlights] = -30
             fix[.whites] = -20
         }
-        if after.crushed > before.crushed + 0.12, aims[.brightness] ?? 0 > -3 {
+        if protects, after.crushed > before.crushed + 0.12, aims[.brightness] ?? 0 > -3 {
             fix[.blacks] = 20
             fix[.shadows] = 15
         }
@@ -74,8 +76,8 @@ struct EditCheck: Equatable {
     /// - Parameter measure: applies settings to a small copy of the photo and measures the result.
     func settle(_ settings: Adjustments, rounds: Int = 3, measure: (Adjustments) async throws -> PhotoMeasure) async rethrows -> Adjustments {
         var settings = settings
-        for _ in 0..<rounds {
-            guard let fix = correction(after: try await measure(settings)) else { break }
+        for round in 0..<rounds {
+            guard let fix = correction(after: try await measure(settings), protects: round == 0) else { break }
             settings = settings.adding(fix)
         }
         return settings

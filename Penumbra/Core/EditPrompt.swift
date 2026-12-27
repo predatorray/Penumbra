@@ -29,6 +29,7 @@ enum EditPrompt {
         ("so foggy", #"{"wish":"clear air and stronger contrast","kind":"adjust","areas":[],"colors":[],"extras":[],"cannot":[]}"#),
         ("crop it for a story", #"{"wish":"a tall crop","kind":"tool","areas":[],"colors":[],"extras":["crop 9:16"],"cannot":[]}"#),
         ("lose the color", #"{"wish":"the same photo in shades of gray","kind":"tool","areas":[],"colors":[],"extras":["black and white"],"cannot":[]}"#),
+        ("the flash gave him red eyes", #"{"wish":"natural eyes","kind":"tool","areas":[],"colors":[],"extras":["fix red eyes"],"cannot":[]}"#),
         ("square, for my profile", #"{"wish":"a square crop","kind":"tool","areas":[],"colors":[],"extras":["crop square"],"cannot":[]}"#),
         ("exposure +0.5, saturation -30", #"{"wish":"a bit brighter, with less color","kind":"adjust","areas":[],"colors":[],"extras":[],"cannot":[]}"#),
         ("dreamy, and take out the lamp post", #"{"wish":"soft, bright and hazy","kind":"style","areas":[],"colors":[],"extras":[],"cannot":["remove an object"]}"#),
@@ -76,7 +77,7 @@ enum EditPrompt {
     brightness, contrast, vibrance, saturation, texture and sharpness do what they say.
     highlights and whites change the bright parts, shadows and blacks the dark parts. More shadows means the dark parts get lighter.
     warmth more is golden, warmth less is blue. pink less is greener.
-    clarity is depth. haze less clears fog, noise less cleans up speckles, fade more makes blacks milky.
+    clarity is depth. texture less smooths skin, haze less clears fog, noise less cleans up speckles, fade more makes blacks milky.
     amount says how far: "slightly" for a bit or a little, "much" for very or a lot.
     """
 
