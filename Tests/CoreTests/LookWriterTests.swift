@@ -105,8 +105,10 @@ final class LookWriterTests: XCTestCase {
         XCTAssertEqual(names(EditReading()), ["steps", "name"])
         XCTAssertEqual(names(EditReading(colors: [.green])), ["colors", "steps", "name"])
         XCTAssertEqual(names(EditReading(kind: .style)), ["look", "steps", "tints", "name"])
-        guard case .object(let fields) = EditReading.form(areas: [.sky]), case .list(.choice(let areas), _) = fields[2].schema else { return XCTFail() }
+        guard case .object(let fields) = EditReading.form(areas: [.sky]), case .list(.choice(let areas), _) = fields[1].schema else { return XCTFail() }
         XCTAssertEqual(areas, ["sky"], "nothing that is not in the photo")
+        guard case .object(let bare) = EditReading.form(areas: []), case .list(.choice(let none), _) = bare[1].schema else { return XCTFail() }
+        XCTAssertFalse(none.isEmpty, "Apple's model does not take a choice of nothing")
     }
 
     /// The examples are what the model imitates, so they have to be answers the app can use.
@@ -166,6 +168,14 @@ final class LookWriterTests: XCTestCase {
         XCTAssertLessThan(check.correction(after: after)?[.highlights] ?? 0, 0)
         after.blown = 0
         XCTAssertNil(check.correction(after: after))
+    }
+
+    func testDarkeningIsNotMistakenForLessContrast() {
+        var before = PhotoMeasure(), after = PhotoMeasure()
+        (before.brightness, before.contrast) = (0.6, 0.2)
+        (after.brightness, after.contrast) = (0.48, 0.17)
+        let check = EditCheck(EditPlan(steps: [.init(control: .contrast, amount: .more)]), before: before)
+        XCTAssertGreaterThan(check.change(.contrast, to: after), 1)
     }
 
     func testAGoodEditIsLeftAlone() async {

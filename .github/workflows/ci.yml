@@ -25,13 +25,15 @@ jobs:
           python3 Tools/shadercheck/check.py
 
   app:
-    name: Build and test (${{ matrix.device }})
-    runs-on: macos-15
+    name: Build and test (${{ matrix.device }}, ${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         device: [iPhone, iPad]
+        # The oldest Xcode that builds the app, which leaves Apple's language model out, and the newest.
+        runner: [macos-15, xcode-27]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -53,11 +55,11 @@ jobs:
           set -o pipefail
           xcodebuild test -project Penumbra.xcodeproj -scheme Penumbra \
             -destination "id=$id" -resultBundlePath Penumbra.xcresult \
-            CODE_SIGNING_ALLOWED=NO | tee build.log | grep -E "error:|warning: .*Penumbra|Test Case.*(failed|passed)|\*\* " || { tail -80 build.log; exit 1; }
+            CODE_SIGNING_ALLOWED=NO | tee build.log | grep -E "error:|warning: .*Penumbra|Test Case.*(failed|passed|skipped)|\*\* " || { tail -80 build.log; exit 1; }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: results-${{ matrix.device }}
+          name: results-${{ matrix.device }}-${{ matrix.runner }}
           path: |
             Penumbra.xcresult
             build.log

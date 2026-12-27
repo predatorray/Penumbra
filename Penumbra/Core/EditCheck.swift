@@ -35,7 +35,8 @@ struct EditCheck: Equatable {
     func change(_ axis: Axis, to after: PhotoMeasure) -> Double {
         switch axis {
         case .brightness: return (after.brightness - before.brightness) / 0.036
-        case .contrast: return (after.contrast - before.contrast) / 0.008
+        // Tones move closer together when a photo gets darker, which nobody would call less contrast.
+        case .contrast: return (after.contrast * max(before.brightness / max(after.brightness, 0.05), 1) - before.contrast) / 0.008
         case .warmth: return (after.warmth - before.warmth) / 0.0035
         // Relative, because the same step shows more on a photo with little color.
         case .color: return log((after.colorfulness + 0.004) / (before.colorfulness + 0.004)) / 0.13
