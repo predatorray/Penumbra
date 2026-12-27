@@ -57,6 +57,7 @@ final class ScreenshotTests: XCTestCase {
             keep(tool, app)
             if tool == "Looks" { describeALook(in: app) }
         }
+        lookBack(in: app)
 
         // The one in the top bar; masks have another. iOS 18 says a menu can't be hit, though a tap in its place opens it.
         guard let more = app.buttons.matching(NSPredicate(format: "label == 'More'")).allElementsBoundByIndex
@@ -96,6 +97,26 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(written.waitForExistence(timeout: 90), "the look takes the name it was given")
         Thread.sleep(forTimeInterval: 3)
         keep("Described", app)
+    }
+
+    /// Goes back to the original photo and then to the finished edit again.
+    @MainActor
+    private func lookBack(in app: XCUIApplication) {
+        let history = app.buttons["Edit History"].firstMatch, original = app.buttons["Original"].firstMatch
+        let latest = app.buttons["Show Latest"].firstMatch
+        guard history.waitForExistence(timeout: 10) else { return XCTFail("No Edit History button") }
+        history.tap()
+        guard original.waitForExistence(timeout: 10) else { return XCTFail("The original is not in the list of steps") }
+        Thread.sleep(forTimeInterval: 1.5)
+        keep("History", app)
+        // Tapping scrolls to it where the steps don't all fit.
+        original.tap()
+        guard latest.waitForExistence(timeout: 10) else { return XCTFail("No way back to the finished edit") }
+        Thread.sleep(forTimeInterval: 1.5)
+        keep("History, looking back", app)
+        latest.tap()
+        XCTAssertTrue(latest.waitForNonExistence(timeout: 10))
+        history.tap()
     }
 
     @MainActor

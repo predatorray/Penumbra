@@ -63,8 +63,10 @@ final class EditorModel {
     // MARK: State
 
     private(set) var project: Project
+    /// The edit on screen: the steps up to the current one, and whatever is being changed right now.
     private(set) var recipe: Recipe
-    private(set) var history = History<Recipe>()
+    private(set) var stack: EditStack
+    private(set) var history = History<EditStack>()
     private(set) var isReady = false
     /// Why the photo could not be opened, when it could not.
     private(set) var openError: String?
@@ -73,6 +75,13 @@ final class EditorModel {
     /// Panel and slider in focus on iPhone.
     var panel = Panel.light
     var param = Param.exposure
+
+    /// The list of steps is open.
+    var showsSteps = false
+    /// Counted, so the same panel can be asked for twice.
+    struct Reveal: Equatable { var panel: Panel, count = 0 }
+    /// Panel to open in the iPad inspector.
+    private(set) var revealed: Reveal?
 
     var selectedMaskID: UUID? { didSet { if selectedMaskID != oldValue { requestRender() } } }
     var selectedComponentID: UUID?
@@ -125,6 +134,10 @@ final class EditorModel {
     @ObservationIgnored private var detailTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var strokeStart = 0.0
+    /// What the change in progress is called, or else the last one.
+    @ObservationIgnored private var gesture = "Edit"
+    @ObservationIgnored private var repairing: Task<Void, Never>?
+    @ObservationIgnored private var jobs = 0
     @ObservationIgnored private var markupImage: CIImage?
     @ObservationIgnored private var markupKey: (Markup, Point)?
 
@@ -132,7 +145,9 @@ final class EditorModel {
         self.project = project
         self.store = store
         self.settings = settings
-        recipe = project.recipe
+        let stack = EditStack(project.stack, for: project.recipe, lookName: Self.name(of: project.recipe.look, saved: settings.savedLooks))
+        self.stack = stack
+        recipe = stack.recipe
     }
 
     var photoSize: Point { renderer?.source.size ?? Point(1, 1) }
@@ -152,7 +167,10 @@ final class EditorModel {
             self.renderer = renderer
             detector = Detector(io: renderer.io)
             retoucher = Retoucher(io: renderer.io)
+            stack.recordMissingBases(photo: photoSize)
+            recipe = stack.recipe
             isReady = true
+            redoRepairs()
             if renderer.source.usesEmbeddedPreview {
                 message = "This device can't decode this RAW format yet. You're editing the JPEG the camera saved inside it."
             }
@@ -166,18 +184,30 @@ final class EditorModel {
     func saveNow() async {
         saveTask?.cancel()
         isDrawing = false
-        project.recipe = recipe
+        settle()
+        updateProject()
         do {
             try store.save(project)
         } catch {
             message = PenumbraError.saveFailed.localizedDescription
         }
-        updateMarkup()
-        if let data = await renderer?.thumbnail(recipe, markup: markupImage) { store.saveThumbnail(data, for: project) }
+        let finished = project.recipe
+        let markup = MarkupRenderer.image(finished.markup, outputSize: finished.geometry.outputSize(source: photoSize))
+        if let data = await renderer?.thumbnail(finished, markup: markup) { store.saveThumbnail(data, for: project) }
+    }
+
+    /// Whichever step is on screen, what gets saved is the finished edit.
+    private func updateProject() {
+        var stack = stack
+        stack.record(recipe, as: gesture)
+        project.stack = stack
+        project.recipe = stack.finished
     }
 
     func close() async {
         stopWriting()
+        // Goes on when the photo is opened again.
+        repairing?.cancel()
         await saveNow()
         if store.discardIfTentative(project) { return }
         store.sort()
@@ -190,7 +220,7 @@ final class EditorModel {
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled, let self else { return }
-            self.project.recipe = self.recipe
+            self.updateProject()
             do { try self.store.save(self.project) } catch { self.message = PenumbraError.saveFailed.localizedDescription }
         }
     }
@@ -198,24 +228,38 @@ final class EditorModel {
     // MARK: Editing
 
     /// One complete change, as a single undo step.
-    func edit(_ label: String, _ change: (inout Recipe) -> Void) {
-        history.begin(label, from: recipe)
-        change(&recipe)
-        history.commit(to: recipe)
-        recipeChanged()
+    /// - Parameter isAbsolute: sliders were set to a value of their own, whatever they were before.
+    func edit(_ label: String, isAbsolute: Bool = false, _ change: (inout Recipe) -> Void) {
+        begin(label)
+        update(change)
+        commit(isAbsolute: isAbsolute)
     }
 
     /// For drags: `begin` once, `update` as often as needed, `commit` when the finger lifts.
-    func begin(_ label: String) { history.begin(label, from: recipe) }
+    func begin(_ label: String) {
+        if label != gesture { settle() }
+        gesture = label
+        history.begin(label, from: stack)
+    }
 
     func update(_ change: (inout Recipe) -> Void) {
         change(&recipe)
         recipeChanged()
     }
 
-    func commit() {
-        history.commit(to: recipe)
+    func commit(isAbsolute: Bool = false) {
+        settle(isAbsolute: isAbsolute)
         scheduleSave()
+        redoRepairs()
+    }
+
+    /// Puts what was changed on screen into the stack.
+    private func settle(isAbsolute: Bool = false) {
+        // Going to the background ends a gesture early. What comes after that still has to count.
+        history.begin(gesture, from: stack)
+        stack.record(recipe, as: gesture, isAbsolute: isAbsolute)
+        recipe = stack.recipe
+        history.commit(to: stack)
     }
 
     private func recipeChanged() {
@@ -227,31 +271,134 @@ final class EditorModel {
     var undoLabel: String? { history.undoStack.last?.label }
     var redoLabel: String? { history.redoStack.last?.label }
 
-    func undo() { if let previous = history.undo(from: recipe) { restore(previous) } }
-    func redo() { if let next = history.redo(from: recipe) { restore(next) } }
-
-    /// Undoes everything from the given step onward.
-    func stepBack(to index: Int) { while history.undoStack.count > index { undo() } }
-
-    private func restore(_ other: Recipe) {
-        let healsChanged = other.heals != recipe.heals
-        recipe = other
-        if let id = selectedMaskID, !recipe.masks.contains(where: { $0.id == id }) { selectedMaskID = nil }
-        if healsChanged { photoContentChanged() }
-        if tool == .crop { refreshCropFrame() }
-        recipeChanged()
+    func undo() {
+        settle()
+        if let previous = history.undo(from: stack) { restore(previous) }
     }
 
-    func revert() { edit("Revert") { $0 = Recipe() }; selectedMaskID = nil; refreshCropFrame() }
+    func redo() {
+        settle()
+        if let next = history.redo(from: stack) { restore(next) }
+    }
+
+    private func restore(_ other: EditStack) {
+        var other = other
+        // Whoever is looking at the finished photo goes on doing so, even if the change was made further back.
+        if stack.isLatest { other.goToLatest() }
+        show(other)
+        scheduleSave()
+        redoRepairs()
+    }
+
+    // MARK: Steps
+
+    /// Which part of the edit is on screen, when it isn't all of it.
+    var stepLabel: String { stack.position == 0 ? "Original" : "Step \(stack.position) of \(stack.steps.count)" }
+
+    /// Shows the photo as it was right after a step, with the controls of that step at hand. Nil shows the original.
+    func go(to id: UUID?) {
+        settle()
+        var other = stack
+        other.go(to: (other.steps.firstIndex { $0.id == id } ?? -1) + 1)
+        pick = nil
+        show(other)
+        if let step = stack.current { reveal(step) }
+    }
+
+    func goToLatest() {
+        settle()
+        var other = stack
+        other.goToLatest()
+        show(other)
+    }
+
+    func removeStep(_ id: UUID) {
+        guard let step = stack.steps.first(where: { $0.id == id }) else { return }
+        editStack("Remove \(step.label)") { $0.remove(id) }
+    }
+
+    /// A change to the steps themselves, as a single undo step.
+    private func editStack(_ label: String, _ change: (inout EditStack) -> Void) {
+        settle()
+        history.begin(label, from: stack)
+        var other = stack
+        change(&other)
+        show(other)
+        history.commit(to: stack)
+        scheduleSave()
+        redoRepairs()
+    }
+
+    private func show(_ other: EditStack) {
+        let before = recipe
+        stack = other
+        recipe = other.recipe
+        if let id = selectedMaskID, !recipe.masks.contains(where: { $0.id == id }) { selectedMaskID = nil }
+        if recipe.heals != before.heals { photoContentChanged() }
+        if recipe.look?.request != before.look?.request { Task { await loadRequestPreview() } }
+        if tool == .crop { refreshCropFrame() }
+        detail = nil
+        requestRender()
+    }
+
+    /// Opens the controls a step was made with. The crop tool stays closed, since it doesn't show the photo as cropped.
+    private func reveal(_ step: EditStep) {
+        switch step.edits.first {
+        case .look, .lookAmount, .describe: tool = .looks
+        case .tone(let edit, let mask):
+            if let mask { revealMask(mask) } else { tool = .adjust }
+            if let param = edit.param { self.param = param }
+            if let panel = edit.panel { reveal(panel) }
+        case .blur:
+            tool = .adjust
+            reveal(.blur)
+        case .addMask(let mask): revealMask(mask.id)
+        case .mask(let id, _): revealMask(id)
+        case .removeMask: tool = .mask
+        case .addHeal(let heal), .replaceHeal(let heal):
+            tool = .heal
+            selectedHealID = heal.mode == .erase ? nil : heal.id
+        case .removeHeal, .redEye: tool = .heal
+        case .addText(let item):
+            tool = .markup
+            selectedTextID = item.id
+        case .text(let id, _):
+            tool = .markup
+            selectedTextID = id
+        case .removeText, .drawing: tool = .markup
+        case .turn, .frame, .detail, nil: break
+        }
+    }
+
+    private func reveal(_ panel: Panel) {
+        self.panel = panel
+        revealed = Reveal(panel: panel, count: (revealed?.count ?? 0) + 1)
+    }
+
+    private func revealMask(_ id: UUID) {
+        tool = .mask
+        if recipe.masks.contains(where: { $0.id == id }) { selectMask(id) }
+    }
+
+    // MARK: Versions
+
+    func revert() {
+        editStack("Revert") { $0 = EditStack() }
+        selectedMaskID = nil
+    }
 
     func saveSnapshot(named name: String) {
-        project.snapshots.insert(Project.Snapshot(name: name, recipe: recipe), at: 0)
+        settle()
+        project.snapshots.insert(Project.Snapshot(name: name, recipe: recipe, stack: stack.shown), at: 0)
         scheduleSave()
     }
 
     func apply(_ snapshot: Project.Snapshot) {
-        edit("Version: \(snapshot.name)") { $0 = snapshot.recipe }
-        photoContentChanged()
+        let look = Self.name(of: snapshot.recipe.look, saved: settings.savedLooks)
+        editStack("Version: \(snapshot.name)") {
+            $0 = EditStack(snapshot.stack, for: snapshot.recipe, lookName: look)
+            $0.recordMissingBases(photo: photoSize)
+        }
     }
 
     func deleteSnapshot(_ id: UUID) {
@@ -263,7 +410,7 @@ final class EditorModel {
 
     func pasteEdits() {
         guard let copied = settings.clipboard else { return }
-        edit("Paste Edits") { $0.paste(copied) }
+        edit("Paste Edits", isAbsolute: true) { $0.paste(copied) }
     }
 
     // MARK: Sliders
@@ -282,10 +429,10 @@ final class EditorModel {
         }
     }
 
-    func editAdjustments(_ label: String, _ change: (inout Adjustments) -> Void) {
+    func editAdjustments(_ label: String, isAbsolute: Bool = false, _ change: (inout Adjustments) -> Void) {
         begin(label)
         updateAdjustments(change)
-        commit()
+        commit(isAbsolute: isAbsolute)
     }
 
     func set(_ param: Param, to value: Double) { updateAdjustments { $0[param] = value } }
@@ -296,7 +443,7 @@ final class EditorModel {
         guard let histogram = await renderer?.sourceHistogram() else { return }
         let suggestion = AutoTone.suggest(histogram)
         let isOn = AutoTone.params.allSatisfy { recipe.global[$0] == (suggestion[$0] ?? $0.spec.neutral) }
-        edit("Auto") { recipe in
+        edit("Auto", isAbsolute: true) { recipe in
             for param in AutoTone.params { recipe.global[param] = isOn ? param.spec.neutral : suggestion[param] ?? param.spec.neutral }
         }
     }
@@ -325,11 +472,12 @@ final class EditorModel {
 
     /// What was asked for so far, when the look in use was written.
     var lookRequest: LookRequest? { recipe.look?.request }
-    var lookName: String? {
-        recipe.look.map { look in
-            look.request?.name ?? (settings.savedLooks + LookLibrary.builtIn).first { $0.id == look.id }?.name ?? "Look"
-        }
+    var lookName: String? { Self.name(of: recipe.look, saved: settings.savedLooks) }
+
+    private static func name(of look: AppliedLook?, saved: [Look]) -> String? {
+        look.map { look in look.request?.name ?? (saved + LookLibrary.builtIn).first { $0.id == look.id }?.name ?? "Look" }
     }
+
     var isWritingLook: Bool { writing != nil }
 
     /// Edits the photo as described. The result builds on the look in use and takes its place.
@@ -582,19 +730,9 @@ final class EditorModel {
     }
 
     private func bake(_ heal: HealStroke, replacing id: UUID?) async {
-        guard let renderer, let retoucher else { return }
         await working(heal.mode == .erase ? "Erasing" : "Healing") {
             // Later repairs were made on top of earlier ones, so rebuild from the ones before it.
-            var before = self.recipe
-            if let index = before.heals.firstIndex(where: { $0.id == id }) { before.heals.removeSubrange(index...) }
-            let photo = await renderer.fullPhoto(before)
-            let area = heal.areaID.flatMap { GrayRaster.image(at: renderer.folder.appendingPathComponent($0)) }
-            let patch = try await retoucher.repair(heal, in: photo, area: area)
-            var done = heal
-            done.mode = patch.mode
-            done.sourceOffset = patch.sourceOffset
-            done.patchRect = patch.rect
-            done.patchID = try await renderer.store(patch: patch.image)
+            let done = try await self.repaired(heal, over: Array(self.recipe.heals.prefix { $0.id != id }))
             self.edit(done.mode.title) { recipe in
                 if let index = recipe.heals.firstIndex(where: { $0.id == id }) { recipe.heals[index] = done } else { recipe.heals.append(done) }
             }
@@ -603,10 +741,49 @@ final class EditorModel {
         }
     }
 
+    /// Works out the pixels of a repair on top of the ones below it.
+    private func repaired(_ heal: HealStroke, over below: [HealStroke]) async throws -> HealStroke {
+        guard let renderer, let retoucher else { throw PenumbraError.renderFailed }
+        var before = Recipe()
+        before.heals = below
+        let photo = await renderer.fullPhoto(before)
+        let area = heal.areaID.flatMap { GrayRaster.image(at: renderer.folder.appendingPathComponent($0)) }
+        let patch = try await retoucher.repair(heal, in: photo, area: area)
+        var done = heal
+        done.mode = patch.mode
+        done.sourceOffset = patch.sourceOffset
+        done.patchRect = patch.rect
+        done.patchID = try await renderer.store(patch: patch.image)
+        done.basis = done.basis(in: below, photo: photoSize)
+        return done
+    }
+
+    /// A repair holds pixels made from the photo below it. When a step before it changes, they are made again.
+    private func redoRepairs() {
+        guard renderer != nil, repairing == nil, stack.staleRepair(photo: photoSize) != nil else { return }
+        repairing = Task {
+            defer { repairing = nil }
+            await working("Updating repairs") {
+                while let stale = self.stack.staleRepair(photo: self.photoSize) {
+                    let done = try await self.repaired(stale.heal, over: stale.below)
+                    try Task.checkCancellation()
+                    // Changes made in the meantime can ask for something else.
+                    guard self.stack.staleRepair(photo: self.photoSize) == stale else { continue }
+                    self.stack.update(stale.heal, to: done)
+                    self.recipe.heals = self.recipe.heals.map { $0 == stale.heal ? done : $0 }
+                    self.photoContentChanged()
+                    self.recipeChanged()
+                }
+            }
+        }
+    }
+
+    /// Takes out the steps that made a repair, so later ones are made again without it.
     func deleteHeal(_ id: UUID) {
-        edit("Remove Repair") { $0.heals.removeAll { $0.id == id } }
+        editStack("Remove Repair") { stack in
+            for step in stack.steps where step.edits.allSatisfy({ $0.heal?.id == id }) { stack.remove(step.id) }
+        }
         if selectedHealID == id { selectedHealID = nil }
-        photoContentChanged()
     }
 
     /// The pixels the detectors look at are different now, so earlier findings no longer hold.
@@ -801,7 +978,7 @@ final class EditorModel {
         if pick == .pickWhite {
             pick = nil
             guard let wb = WhiteBalance.neutralising(sample.linear) else { return }
-            editAdjustments("White Balance") {
+            editAdjustments("White Balance", isAbsolute: true) {
                 $0[.temperature] = wb.temperature * 100
                 $0[.tint] = wb.tint * 100
             }
@@ -920,7 +1097,12 @@ final class EditorModel {
     private func working(_ text: String, _ body: @escaping () async throws -> Void) async {
         let outer = activity
         activity = text
-        defer { activity = outer }
+        jobs += 1
+        defer {
+            jobs -= 1
+            // They can overlap and end in any order. The last one leaves nothing behind.
+            activity = jobs == 0 ? nil : outer ?? activity
+        }
         do {
             try await body()
         } catch is CancellationError {
@@ -936,7 +1118,7 @@ final class EditorModel {
         selectedHealID = nil
         selectedTextID = nil
         isDrawing = false
-        history.commit(to: recipe)
+        settle()
         if tool != .mask { showsOverlay = false }
         if tool == .crop || old == .crop {
             // Room for the crop handles, which would otherwise sit under the screen edge.

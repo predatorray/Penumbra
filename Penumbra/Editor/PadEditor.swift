@@ -5,6 +5,8 @@ import SwiftUI
 struct PadEditor: View {
     @Bindable var model: EditorModel
     @Binding var sheet: EditorSheet?
+    /// The list of steps fits next to the photo. Otherwise it goes underneath.
+    let isRoomy: Bool
     let close: () -> Void
     @State private var showsInspector = true
 
@@ -12,7 +14,16 @@ struct PadEditor: View {
         VStack(spacing: 0) {
             topBar
             HStack(spacing: 0) {
-                CanvasStage(model: model)
+                if model.showsSteps, isRoomy {
+                    StepList(model: model)
+                        .frame(width: 232)
+                        .background(Theme.panel)
+                        .transition(.move(edge: .leading))
+                }
+                VStack(spacing: 0) {
+                    CanvasStage(model: model)
+                    if model.showsSteps, !isRoomy { StepStrip(model: model).transition(.opacity) }
+                }
                 if showsInspector, model.tool != nil {
                     PadInspector(model: model)
                         .frame(width: 304)
@@ -36,6 +47,7 @@ struct PadEditor: View {
                     .disabled(!model.history.canUndo)
                 IconButton(symbol: "arrow.uturn.forward", label: model.redoLabel.map { "Redo \($0)" } ?? "Redo") { model.redo() }
                     .disabled(!model.history.canRedo)
+                HistoryButton(model: model)
                 CompareButton(model: model)
                 EditorMenu(model: model, sheet: $sheet)
                 Button { sheet = .export } label: {
@@ -89,22 +101,31 @@ private struct PadInspector: View {
     @State private var openInMask: Set<Panel> = [.light]
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                switch model.tool {
-                case .looks: block { LooksPanel(model: model) }
-                case .adjust: adjust
-                case .crop: block { CropPanel(model: model) }
-                case .heal: block { HealPanel(model: model) }
-                case .mask: mask
-                case .markup: block { MarkupPanel(model: model) }
-                case nil: EmptyView()
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    switch model.tool {
+                    case .looks: block { LooksPanel(model: model) }
+                    case .adjust: adjust
+                    case .crop: block { CropPanel(model: model) }
+                    case .heal: block { HealPanel(model: model) }
+                    case .mask: mask
+                    case .markup: block { MarkupPanel(model: model) }
+                    case nil: EmptyView()
+                    }
+                }
+                .padding(.bottom, 40)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: model.revealed, initial: true) { _, revealed in
+                guard let panel = revealed?.panel else { return }
+                withAnimation(.snappy) {
+                    if model.isEditingMask { openInMask.insert(panel) } else { open.insert(panel) }
+                    proxy.scrollTo(panel)
                 }
             }
-            .padding(.bottom, 40)
         }
-        .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.interactively)
     }
 
     private func block<Content: View>(@ViewBuilder _ content: () -> Content) -> some View { content().padding(18) }
@@ -168,6 +189,7 @@ private struct PadInspector: View {
             .accessibilityAddTraits(isOpen ? [.isHeader, .isSelected] : .isHeader)
             if isOpen { PanelRows(model: model, panel: panel, inMask: inMask).padding(.bottom, 14) }
         }
+        .id(panel)
         .padding(.horizontal, 18)
         .overlay(alignment: .top) { Theme.line.frame(height: 1) }
     }

@@ -120,7 +120,7 @@ struct TextTabs<Item: Hashable>: View {
                 }
                 .padding(.horizontal, 20)
             }
-            .onChange(of: selection) { _, new in withAnimation(.snappy) { proxy.scrollTo(new, anchor: .center) } }
+            .onChange(of: selection, initial: true) { _, new in withAnimation(.snappy) { proxy.scrollTo(new, anchor: .center) } }
         }
     }
 }

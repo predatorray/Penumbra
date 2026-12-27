@@ -39,6 +39,30 @@ struct HealStroke: Codable, Equatable, Identifiable {
     /// Name of the baked patch image and the photo pixels it covers.
     var patchID: String?
     var patchRect: PixelRect?
+    /// The patches of earlier repairs that this one was made over. Nil when that was not recorded.
+    var basis: [String]?
+
+    /// Which of the repairs below reach into the pixels this one was made from.
+    /// - Parameter photo: size of the photo in pixels.
+    func basis(in below: [HealStroke], photo: Point) -> [String] {
+        guard let patchRect else { return [] }
+        var area = patchRect
+        var sources = [patchRect]
+        if mode == .erase {
+            // The model fills the hole from what surrounds it.
+            let side = max(InpaintPlanner.modelSize, max(area.width, area.height) * 2)
+            area.x += (area.width - side) / 2
+            area.y += (area.height - side) / 2
+            area.width = side
+            area.height = side
+            sources = [area]
+        } else if let offset = sourceOffset {
+            area.x += Int((offset.x * photo.x).rounded())
+            area.y += Int((offset.y * photo.y).rounded())
+            sources.append(area)
+        }
+        return below.filter { heal in heal.patchRect.map { rect in sources.contains { $0.intersects(rect) } } ?? false }.compactMap(\.patchID)
+    }
 }
 
 /// Chooses which squares of the photo to send through the 512-pixel inpainting model.

@@ -7,7 +7,7 @@ final class ServiceTests: XCTestCase {
     func testEverySymbolExists() {
         var names = Tool.allCases.map(\.symbol) + Panel.allCases.map(\.symbol) + Param.allCases.map(\.spec.symbol)
         names += MaskOp.allCases.map(\.symbol) + LandscapeClass.allCases.map(\.symbol) + HealStroke.Mode.allCases.map(\.symbol)
-        names.append("character.cursor.ibeam")
+        names += ["character.cursor.ibeam", "square.stack", "photo", "trash", "eye", "textformat", "info.circle"]
         for name in names { XCTAssertNotNil(UIImage(systemName: name), name) }
     }
 
