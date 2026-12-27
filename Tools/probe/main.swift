@@ -1,28 +1,20 @@
 import CoreGraphics
 import Foundation
-import FoundationModels
+import ImageIO
 import Vision
 
 @main struct Probe {
-    static func main() async {
-        let model = SystemLanguageModel.default
-        print("availability:", model.availability)
-        print("contextSize:", model.contextSize)
-        if #available(macOS 27, *) { print("variant:", model.variant.displayName, "vision:", model.capabilities.contains(.vision)) }
-        do {
-            let start = Date()
-            let answer = try await LanguageModelSession().respond(to: "Name three warm colors.")
-            print("answer:", answer.content, Date().timeIntervalSince(start))
-        } catch { print("respond failed:", error) }
-        let space = CGColorSpace(name: CGColorSpace.sRGB)!
-        let context = CGContext(data: nil, width: 640, height: 480, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-        context.setFillColor(CGColor(red: 0.9, green: 0.5, blue: 0.2, alpha: 1))
-        context.fill(CGRect(x: 0, y: 0, width: 640, height: 300))
-        let image = context.makeImage()!
-        do {
+    static func main() async throws {
+        let folder = URL(fileURLWithPath: "out/img")
+        for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).sorted(by: { $0.path < $1.path }) {
+            let source = CGImageSourceCreateWithURL(file as CFURL, nil)!, image = CGImageSourceCreateImageAtIndex(source, 0, nil)!
             let score = try await CalculateImageAestheticsScoresRequest().perform(on: image)
-            print("aesthetics:", score.overallScore, score.isUtility)
-        } catch { print("aesthetics failed:", error) }
+            var line = "SCORE \(file.deletingPathExtension().lastPathComponent) \(score.overallScore) \(score.isUtility)"
+            if file.lastPathComponent.contains("base") {
+                let found = try await ClassifyImageRequest().perform(on: image).filter { $0.hasMinimumPrecision(0.1, forRecall: 0.8) }
+                line += " " + found.prefix(8).map { "\($0.identifier):\(String(format: "%.2f", $0.confidence))" }.joined(separator: ",")
+            }
+            print(line)
+        }
     }
 }
