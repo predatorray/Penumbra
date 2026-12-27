@@ -59,8 +59,7 @@ struct EditPlan: Codable, Equatable {
     enum Control: String, Codable, CaseIterable {
         case brightness, contrast, highlights, shadows, whites, blacks
         case warmth, pink, vibrance, saturation
-        case clarity, texture, dehaze, drama, glow, fade, vignette, grain, sharpness
-        case noise = "noise reduction"
+        case clarity, texture, haze, drama, glow, fade, vignette, grain, noise, sharpness
     }
 
     enum Amount: String, Codable, CaseIterable {
@@ -118,7 +117,7 @@ struct EditPlan: Codable, Equatable {
                 .init("change", "", .choice(ColorChange.allCases.map(\.rawValue))),
             ]), upTo: 3)))
         }
-        fields.append(.init("steps", "settings to change", .list(.object(step), upTo: reading.kind == .style ? 4 : 3)))
+        fields.append(.init("steps", "settings to change", .list(.object(step), upTo: 3)))
         if reading.kind == .style {
             fields.append(.init("tints", "color washed over dark or bright parts", .list(.object([
                 .init("tones", "", .choice([GradeZone.shadows, .midtones, .highlights].map(\.rawValue))),

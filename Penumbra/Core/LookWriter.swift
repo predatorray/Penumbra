@@ -31,8 +31,8 @@ struct LookWriter {
     }
 
     let model: PlanningModel
-    /// Applies settings to a small copy of the photo and measures the outcome.
-    let measure: (Adjustments) async throws -> PhotoMeasure
+    /// Applies settings to a small copy of the photo and measures one part of it. Nil when there is no such part.
+    let measure: (Adjustments, EditArea) async throws -> PhotoMeasure?
 
     /// - Parameter earlier: requests this one builds on, oldest first.
     func write(_ request: String, brief: PhotoBrief, earlier: [String] = []) async throws -> Result {
@@ -47,8 +47,18 @@ struct LookWriter {
         try Task.checkCancellation()
 
         var edit = PlannedEdit(plan, extras: reading.extras)
-        edit.global = try await EditCheck(plan, isMonochrome: edit.global.isMonochrome, before: brief.measure)
-            .settle(edit.global, measure: measure)
+        func settle(_ settings: Adjustments, for area: EditArea) async throws -> Adjustments? {
+            guard let before = try await measure(Adjustments(), area) else { return nil }
+            return try await EditCheck(plan, for: area, isMonochrome: edit.global.isMonochrome, before: before)
+                .settle(settings) { try await measure($0, area) ?? before }
+        }
+        if let settled = try await settle(edit.global, for: .photo) { edit.global = settled }
+        var areas: [PlannedEdit.AreaEdit] = []
+        for part in edit.areas {
+            // One area that can't be found is no reason to lose the rest.
+            if let settled = try await settle(part.adjustments, for: part.area) { areas.append(.init(area: part.area, adjustments: settled)) }
+        }
+        edit.areas = areas
         return Result(reading: reading, plan: plan, edit: edit)
     }
 

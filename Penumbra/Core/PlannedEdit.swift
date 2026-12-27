@@ -79,19 +79,22 @@ extension EditPlan.Control {
         case .saturation: return (.saturation, 22)
         case .clarity: return (.clarity, 22)
         case .texture: return (.texture, 26)
-        case .dehaze: return (.dehaze, 24)
+        // To a small model "dehaze" and "noise reduction" say the opposite of what they do, so it is told
+        // about the haze and the noise instead.
+        case .haze: return (.dehaze, -26)
         case .drama: return (.drama, 40)
         case .glow: return (.glow, 24)
         case .vignette: return (.vignette, -26)
         case .grain: return (.grain, 26)
         case .sharpness: return (.sharpness, 40)
-        case .noise: return (.noiseReduction, 45)
+        case .noise: return (.noiseReduction, -45)
         case .fade: return nil
         }
     }
 
     /// - Parameter level: -3 to 3.
     func adjustments(level: Double) -> Adjustments {
+        if self == .noise, level > 0 { return Self.grain.adjustments(level: level) }
         var result = Adjustments()
         // Steps feel even when each is a bit under twice the last.
         let share = [0, 0.5, 1, 1.8][Int(min(abs(level), 3))] * (level < 0 ? -1 : 1)

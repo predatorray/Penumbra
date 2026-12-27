@@ -21,20 +21,24 @@ struct PhotoMeasure: Equatable {
 
     init() {}
 
-    init(_ raster: RGBRaster) {
-        let count = Double(raster.width * raster.height)
+    /// - Parameter area: a mask of the same size, to measure only what it selects.
+    init(_ raster: RGBRaster, within area: GrayRaster? = nil) {
+        precondition(area.map { $0.width == raster.width && $0.height == raster.height } ?? true)
+        let count = max(area.map { $0.coverage * Double($0.pixels.count) } ?? Double(raster.width * raster.height), 1e-6)
         var sum = SIMD3<Double>(repeating: 0), squares = 0.0, chroma = 0.0
         var wheel = [Double](repeating: 0, count: 360)
         for y in 0..<raster.height {
             for x in 0..<raster.width {
+                let weight = area.map { Double($0[x, y]) / 255 } ?? 1
+                if weight == 0 { continue }
                 let lab = PerceptualColor.oklab(srgb: SIMD3<Double>(raster[x, y])), c = hypot(lab.y, lab.z)
-                sum += lab
-                squares += lab.x * lab.x
-                chroma += c
-                if lab.x > 0.985 { blown += 1 / count }
-                if lab.x < 0.12 { crushed += 1 / count }
+                sum += lab * weight
+                squares += lab.x * lab.x * weight
+                chroma += c * weight
+                if lab.x > 0.985 { blown += weight / count }
+                if lab.x < 0.12 { crushed += weight / count }
                 // Near-greys have a hue only on paper.
-                if c > 0.02 { wheel[(Int(atan2(lab.z, lab.y) * 180 / .pi) + 360) % 360] += c }
+                if c > 0.02 { wheel[(Int(atan2(lab.z, lab.y) * 180 / .pi) + 360) % 360] += c * weight }
             }
         }
         brightness = sum.x / count

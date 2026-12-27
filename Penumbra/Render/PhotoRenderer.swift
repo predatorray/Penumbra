@@ -283,10 +283,13 @@ actor PhotoRenderer {
     }
 
     /// Light and color of a still after some settings are applied to it.
-    func measure(_ adjustments: Adjustments, on still: CIImage) -> PhotoMeasure {
+    /// - Parameter area: a stored mask, to measure only what it selects. The still has to be uncropped then.
+    func measure(_ adjustments: Adjustments, on still: CIImage, within area: DetectedMask? = nil) -> PhotoMeasure {
         let image = RenderPipeline.finish(RenderPipeline.apply(adjustments, to: still), adjustments, markup: nil)
         let scale = min(160 / image.longSide, 1)
-        return PhotoMeasure(io.rgb(image, width: max(Int(image.extent.width * scale), 1), height: max(Int(image.extent.height * scale), 1)))
+        let width = max(Int(image.extent.width * scale), 1), height = max(Int(image.extent.height * scale), 1)
+        let mask = area.flatMap { raster($0.rasterID) }.map { io.gray($0, width: width, height: height) }
+        return PhotoMeasure(io.rgb(image, width: width, height: height), within: mask)
     }
 
     /// Small previews of each look, for the strip.

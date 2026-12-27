@@ -127,7 +127,7 @@ final class RequestTests: XCTestCase {
 
         var failed: [String] = []
         for (words, isRight) in requests {
-            let result = try await LookWriter(model: model) { await renderer.measure($0, on: still) }.write(words, brief: brief)
+            let result = try await LookWriter(model: model) { settings, _ in await renderer.measure(settings, on: still) }.write(words, brief: brief)
             let after = await renderer.measure(result.edit.global, on: still)
             let right = isRight(result) { EditCheck(result.plan, before: brief.measure).change($0, to: after) }
             print(right ? "ok  " : "FAIL", words, "|", result.reading, "|", result.plan)

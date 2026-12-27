@@ -128,7 +128,8 @@ actor Detector {
         brief.labels = (try? labels(in: photo)) ?? []
         brief.people = (try? people(in: photo).count) ?? 0
         if let share = try? subject(in: photo).coverage, (0.02...0.9).contains(share) { brief.areas = [.subject, .background] }
-        brief.areas += ((try? await scene(in: photo).areas) ?? []).compactMap { EditPlan.Area(rawValue: $0.rawValue) }
+        let landscape = (try? await scene(in: photo))?.areas ?? []
+        brief.areas += landscape.compactMap { EditArea(rawValue: $0.rawValue) }
         return brief
     }
 

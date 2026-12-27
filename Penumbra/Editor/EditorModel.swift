@@ -334,51 +334,73 @@ final class EditorModel {
         writing = Task {
             defer { writing = nil }
             await working("Looking at the photo") {
-                let result = try await self.plan(words, startingOver: startingOver)
-                let worked = try await self.apply(result.edit, words: words, startingOver: startingOver)
+                var areas: [EditArea: DetectedMask] = [:]
+                let result = try await self.plan(words, startingOver: startingOver, areas: &areas)
+                let worked = try await self.apply(result.edit, areas: areas, words: words, startingOver: startingOver)
                 if worked { self.requestDraft = "" }
                 self.message = result.reading.cannot.first?.advice ?? (worked ? nil : PlanningError.unclear.localizedDescription)
             }
         }
     }
 
-    private func plan(_ words: String, startingOver: Bool) async throws -> LookWriter.Result {
+    func stopWriting() { writing?.cancel() }
+
+    /// - Parameter areas: filled with the masks that were needed to try the edit out.
+    private func plan(_ words: String, startingOver: Bool, areas: inout [EditArea: DetectedMask]) async throws -> LookWriter.Result {
         var base = recipe
         if startingOver || base.look?.request == nil { base.setLook(nil) }
+        var flat = base
+        flat.geometry = GeometryEdit()
         guard let renderer, let detector, let still = await renderer.still(base, longSide: 512),
+              let whole = await renderer.still(flat, longSide: 512),
               let model = PlanningModels.model(for: renderer.io.picture(still)) else { throw PenumbraError.renderFailed }
         var brief = await detector.brief(of: await renderer.analysisPhoto(base))
         brief.isLandscape = still.extent.width >= still.extent.height
         brief.measure = await renderer.measure(Adjustments(), on: still)
         try Task.checkCancellation()
+
         activity = "Planning the edit"
-        let writer = LookWriter(model: model) { settings in
+        var found: [EditArea: DetectedMask] = [:]
+        defer { areas = found }
+        return try await LookWriter(model: model) { settings, area in
             try Task.checkCancellation()
-            return await renderer.measure(settings, on: still)
-        }
-        return try await writer.write(words, brief: brief, earlier: base.look?.request?.words ?? [])
+            if area == .photo { return await renderer.measure(settings, on: still) }
+            if found[area] == nil, case .detected(let mask) = try? await self.detect(area.selection) { found[area] = mask }
+            guard let mask = found[area] else { return nil }
+            return await renderer.measure(settings, on: whole, within: mask)
+        }.write(words, brief: brief, earlier: base.look?.request?.words ?? [])
     }
 
-    func stopWriting() { writing?.cancel() }
-
-    /// Finds what the plan refers to, then makes the change as one step. False when nothing came of it.
-    private func apply(_ planned: PlannedEdit, words: String, startingOver: Bool) async throws -> Bool {
-        var masks: [Mask] = [], angle: Double?
-        for part in planned.areas {
-            activity = progressText(part.area.selection)
-            // One area that can't be found is no reason to lose the rest.
-            guard let source = try? await detect(part.area.selection) else { continue }
-            masks.append(Mask(name: "\(source.title), \(planned.name)", components: [MaskComponent(source: source)], adjustments: part.adjustments))
+    /// Makes the change as one step. False when nothing came of it.
+    private func apply(_ planned: PlannedEdit, areas: [EditArea: DetectedMask], words: String, startingOver: Bool) async throws -> Bool {
+        let masks = planned.areas.compactMap { part in
+            areas[part.area].map { found -> Mask in
+                let source = MaskSource.detected(found)
+                return Mask(name: "\(source.title), \(planned.name)", components: [MaskComponent(source: source)], adjustments: part.adjustments)
+            }
         }
+        var angle: Double?
         if planned.straightens, let renderer, let detector { angle = try? await detector.horizon(in: await renderer.analysisPhoto(recipe)) }
-        if planned.blur != nil { try? await prepareDepth() }
+        if planned.blur != nil {
+            activity = "Measuring depth"
+            try? await prepareDepth()
+        }
         let canBlur = planned.blur != nil && (await renderer?.hasDepth ?? false)
         try Task.checkCancellation()
         guard !planned.global.isNeutral || !masks.isEmpty || angle != nil || canBlur || planned.fixesRedEye || planned.aspect != nil else { return false }
         let size = photoSize
-        edit(planned.name) { $0.add(planned, words: words, startingOver: startingOver, found: masks, angle: angle, canBlur: canBlur, source: size) }
+        edit(planned.name.isEmpty ? "Describe" : planned.name) {
+            $0.add(planned, words: words, startingOver: startingOver, found: masks, angle: angle, canBlur: canBlur, source: size)
+        }
         if tool == .crop { refreshCropFrame() }
+        await loadRequestPreview()
         return true
+    }
+
+    private func loadRequestPreview() async {
+        guard let renderer, let look = recipe.look, let request = look.request else { return }
+        let tile = Look(id: look.id, name: request.name, group: .saved, adjustments: look.adjustments)
+        lookPreviews.merge(await renderer.lookPreviews([tile], recipe: recipe, longSide: 180)) { $1 }
     }
 
     func saveLook(named name: String) {
@@ -386,11 +408,9 @@ final class EditorModel {
     }
 
     func loadLookPreviews() async {
-        var first = [Look(id: "none", name: "None", group: .natural, adjustments: Adjustments())]
-        if let look = recipe.look, let request = look.request {
-            first.append(Look(id: look.id, name: request.name, group: .saved, adjustments: look.adjustments))
-        }
-        let looks = first + settings.savedLooks + LookLibrary.builtIn
+        await loadRequestPreview()
+        let none = Look(id: "none", name: "None", group: .natural, adjustments: Adjustments())
+        let looks = [none] + settings.savedLooks + LookLibrary.builtIn
         guard let renderer else { return }
         // A few at a time, so the first ones show at once and edits can render in between.
         for start in stride(from: 0, to: looks.count, by: 4) {

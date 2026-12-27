@@ -7,13 +7,13 @@ struct EditCheck: Equatable {
         case brightness, contrast, warmth, color
     }
 
-    /// What the plan promises for the whole photo, -3 to 3. An axis that is missing was not mentioned.
+    /// What the plan promises, -3 to 3. An axis that is missing was not mentioned.
     let aims: [Axis: Double]
     let before: PhotoMeasure
 
-    init(_ plan: EditPlan, isMonochrome: Bool = false, before: PhotoMeasure) {
+    init(_ plan: EditPlan, for area: EditArea = .photo, isMonochrome: Bool = false, before: PhotoMeasure) {
         var aims: [Axis: Double] = [:]
-        for step in plan.steps where step.area ?? .photo == .photo {
+        for step in plan.steps where step.area ?? .photo == area {
             switch step.control {
             case .brightness: aims[.brightness, default: 0] += step.amount.level
             case .contrast: aims[.contrast, default: 0] += step.amount.level
@@ -50,7 +50,8 @@ struct EditCheck: Equatable {
             guard got < low || got > high else { continue }
             let missing = (min(max(got, low), high) - got) * (aim < 0 ? -1 : 1)
             switch axis {
-            case .brightness: fix[.exposure] = missing * 0.3
+            // The darker something is, the more light it takes to look any brighter.
+            case .brightness: fix[.exposure] = missing * 0.15 / max(before.brightness, 0.1)
             case .contrast: fix[.contrast] = missing * 11
             case .warmth: fix[.temperature] = missing * 11
             case .color: fix[.saturation] = missing * 12
@@ -68,7 +69,7 @@ struct EditCheck: Equatable {
         return fix.isNeutral ? nil : fix
     }
 
-    /// Settles the whole-photo part of an edit in a few tries.
+    /// Settles the settings for one area in a few tries.
     /// - Parameter measure: applies settings to a small copy of the photo and measures the result.
     func settle(_ settings: Adjustments, rounds: Int = 3, measure: (Adjustments) async throws -> PhotoMeasure) async rethrows -> Adjustments {
         var settings = settings

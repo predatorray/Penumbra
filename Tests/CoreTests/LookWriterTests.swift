@@ -18,6 +18,13 @@ final class LookWriterTests: XCTestCase {
         XCTAssertEqual(measure(.init(0.2, 0.7, 0.2)).hues[.green] ?? 0, 1, accuracy: 0.001)
     }
 
+    func testMeasuringPartOfAPhoto() {
+        let halves = RGBRaster(width: 2, height: 1, pixels: [0, 0, 0, 1, 1, 1])
+        XCTAssertEqual(PhotoMeasure(halves, within: GrayRaster(width: 2, height: 1, pixels: [0, 255])).brightness, 1, accuracy: 0.001)
+        XCTAssertEqual(PhotoMeasure(halves, within: GrayRaster(width: 2, height: 1, pixels: [255, 0])).brightness, 0, accuracy: 0.001)
+        XCTAssertEqual(PhotoMeasure(halves).brightness, 0.5, accuracy: 0.001)
+    }
+
     func testMeasuringUndoesTheColorWheel() {
         let lab = PerceptualColor.oklab(srgb: PerceptualColor.srgb(lightness: 0.6, chroma: 0.08, hue: 145))
         XCTAssertEqual(lab.x, 0.6, accuracy: 0.001)
@@ -59,6 +66,7 @@ final class LookWriterTests: XCTestCase {
             let more = control.adjustments(level: 2)
             XCTAssertFalse(more.isNeutral, control.rawValue)
             XCTAssertNotEqual(more, control.adjustments(level: 1), control.rawValue)
+            XCTAssertNotEqual(more, control.adjustments(level: -2), control.rawValue)
         }
         for change in EditPlan.ColorChange.allCases where change != .green {
             XCTAssertNotEqual(BandShift().applying(change, in: .green), BandShift(), change.rawValue)
@@ -82,7 +90,7 @@ final class LookWriterTests: XCTestCase {
     func testStepsForOneAreaShareAMask() {
         var plan = EditPlan()
         plan.steps = [.init(area: .sky, control: .brightness, amount: .less), .init(area: .photo, control: .contrast, amount: .more),
-                      .init(area: .sky, control: .dehaze, amount: .more), .init(area: .sky, control: .vignette, amount: .more)]
+                      .init(area: .sky, control: .haze, amount: .less), .init(area: .sky, control: .vignette, amount: .more)]
         let edit = PlannedEdit(plan)
         XCTAssertEqual(edit.areas.map(\.area), [.sky])
         XCTAssertEqual(edit.areas[0].adjustments.modifiedParams, [.exposure, .dehaze], "a vignette makes no sense inside a mask")
@@ -180,16 +188,31 @@ final class LookWriterTests: XCTestCase {
     func testPlainCorrectionsAndMoodsGoToDifferentRoles() async throws {
         let style = Script(answers: [.reader: #"{"wish":"dark","kind":"style","areas":[],"colors":[],"extras":["black and white"],"cannot":[]}"#,
                                      .stylist: #"{"look":"Dusk","steps":[],"tints":[{"tones":"shadows","color":"teal"}],"name":" Quiet. "}"#])
-        let written = try await LookWriter(model: style) { _ in PhotoMeasure() }.write("moody", brief: PhotoBrief())
+        let written = try await LookWriter(model: style) { _, _ in PhotoMeasure() }.write("moody", brief: PhotoBrief())
         XCTAssertEqual(written.edit.name, "Quiet")
         XCTAssertTrue(written.edit.global.isMonochrome)
         XCTAssertEqual(written.edit.global.grading.shadows.hue, HueBand.aqua.hueAngle)
 
         let neither = Script(answers: [.reader: #"{"wish":"square","kind":"neither","areas":[],"colors":[],"extras":["crop square"],"cannot":["add an object"]}"#])
-        let cropped = try await LookWriter(model: neither) { _ in PhotoMeasure() }.write("square, with a cat", brief: PhotoBrief())
+        let cropped = try await LookWriter(model: neither) { _, _ in PhotoMeasure() }.write("square, with a cat", brief: PhotoBrief())
         XCTAssertEqual(cropped.edit.aspect?.ratio, .square)
         XCTAssertTrue(cropped.edit.global.isNeutral)
         XCTAssertEqual(cropped.reading.cannot, [.adding])
+    }
+
+    func testOnlyAreasThatAreFoundAreEditedAndEachIsChecked() async throws {
+        let script = Script(answers: [.reader: #"{"wish":"","kind":"adjust","areas":["subject","sky"],"colors":[],"extras":[],"cannot":[]}"#,
+                                      .adjuster: #"{"steps":[{"area":"subject","control":"brightness","amount":"more"},{"area":"sky","control":"brightness","amount":"less"}],"name":"Dog"}"#])
+        let written = try await LookWriter(model: script) { settings, area in
+            guard area != .sky else { return nil }
+            var measure = PhotoMeasure()
+            // Nearly black, so light changes it very little.
+            measure.brightness = area == .subject ? 0.15 * pow(2, settings[.exposure] / 3) : 0.5
+            return measure
+        }.write("I can't see the dog", brief: PhotoBrief(areas: [.subject, .sky]))
+        XCTAssertEqual(written.edit.areas.map(\.area), [.subject])
+        XCTAssertGreaterThan(written.edit.areas[0].adjustments[.exposure], 0.9)
+        XCTAssertTrue(written.edit.global.isNeutral)
     }
 
     private func planned(_ json: String, extras: [EditReading.Extra] = []) throws -> PlannedEdit {
