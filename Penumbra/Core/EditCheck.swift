@@ -47,7 +47,7 @@ struct EditCheck: Equatable {
     func correction(after: PhotoMeasure) -> Adjustments? {
         var fix = Adjustments()
         for (axis, aim) in aims {
-            let got = change(axis, to: after) * (aim < 0 ? -1 : 1), low = abs(aim) * 0.6, high = abs(aim) * 1.8 + 0.5
+            let got = change(axis, to: after) * (aim < 0 ? -1 : 1), low = abs(aim) * 0.7, high = abs(aim) * 1.8 + 0.5
             guard got < low || got > high else { continue }
             let missing = (min(max(got, low), high) - got) * (aim < 0 ? -1 : 1)
             switch axis {

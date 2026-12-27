@@ -46,7 +46,7 @@ struct LookWriter {
         }
         try Task.checkCancellation()
 
-        var edit = PlannedEdit(plan, extras: reading.extras)
+        var edit = PlannedEdit(plan, extras: reading.extras, hues: brief.measure.hues)
         func settle(_ settings: Adjustments, for area: EditArea) async throws -> Adjustments? {
             guard let before = try await measure(Adjustments(), area) else { return nil }
             return try await EditCheck(plan, for: area, isMonochrome: edit.global.isMonochrome, before: before)

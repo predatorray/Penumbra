@@ -87,6 +87,16 @@ final class LookWriterTests: XCTestCase {
         XCTAssertGreaterThan(BandShift().applying(.red, in: .magenta).hue, 0)
     }
 
+    func testColorsArePeoplesNamesForWhatIsThere() {
+        XCTAssertEqual(HueBand.purple.present(in: [.magenta: 0.05, .yellow: 0.9]), .magenta)
+        XCTAssertEqual(HueBand.purple.present(in: [.purple: 0.03, .magenta: 0.4]), .purple)
+        XCTAssertEqual(HueBand.red.present(in: [.magenta: 0.1, .orange: 0.2]), .orange)
+        XCTAssertEqual(HueBand.red.present(in: [.blue: 1]), .red)
+        let edit = PlannedEdit(EditPlan(colors: [.init(color: .purple, change: .vivid)]), hues: [.magenta: 0.05])
+        XCTAssertGreaterThan(edit.global.mixer[.magenta].saturation, 0)
+        XCTAssertEqual(edit.global.mixer[.purple], BandShift())
+    }
+
     func testStepsForOneAreaShareAMask() {
         var plan = EditPlan()
         plan.steps = [.init(area: .sky, control: .brightness, amount: .less), .init(area: .photo, control: .contrast, amount: .more),

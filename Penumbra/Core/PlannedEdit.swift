@@ -25,7 +25,8 @@ struct PlannedEdit: Equatable {
         global.isNeutral && areas.allSatisfy(\.adjustments.isNeutral) && blur == nil && !straightens && !fixesRedEye && aspect == nil
     }
 
-    init(_ plan: EditPlan, extras: [EditReading.Extra] = []) {
+    /// - Parameter hues: the colors in the photo, from its `PhotoMeasure`.
+    init(_ plan: EditPlan, extras: [EditReading.Extra] = [], hues: [HueBand: Double] = [:]) {
         name = plan.name.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
         if let look = LookLibrary.builtIn.first(where: { $0.name == plan.look }) { global = look.adjustments }
 
@@ -42,7 +43,8 @@ struct PlannedEdit: Equatable {
         for index in areas.indices { areas[index].adjustments.reset(Param.allCases.filter { !$0.spec.maskable }) }
 
         for step in plan.colors ?? [] {
-            global.mixer[step.color.band] = global.mixer[step.color.band].applying(step.change, in: step.color.band)
+            let band = step.color.band.present(in: hues)
+            global.mixer[band] = global.mixer[band].applying(step.change, in: band)
         }
         for tint in plan.tints ?? [] {
             global.grading[tint.tones] = GradeWheel(hue: tint.color.band.hueAngle, saturation: 22, luminance: global.grading[tint.tones].luminance)

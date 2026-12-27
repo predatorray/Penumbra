@@ -7,7 +7,7 @@ enum EditPrompt {
     You read a request about a photo and sort out what the person wants. You do not edit yet.
 
     wish: how the photo should look afterwards, in a few words of your own.
-    kind: "adjust" is a plain correction, or making something stand out. "style" is a mood, a time of day, a season, a film or movie look. "tool" is cropping, straightening, blurring the background, black and white or red eyes. "impossible" is putting something into the photo, taking something out or replacing it.
+    kind: "adjust" is a plain correction, or making something stand out. "style" is a mood, a time of day, a season, a color scheme, a film or movie look. "tool" is cropping, straightening, blurring the background, black and white or red eyes. "impossible" is putting something into the photo, taking something out or replacing it.
     areas: the parts of the photo the request points at. A face or skin is people, an animal or a thing is the subject. Empty when it is about the whole photo.
     colors: the colors it points at. Empty when it is about color in general.
     extras: the tools it asks for.
@@ -42,6 +42,7 @@ enum EditPrompt {
 
     \(examples([
         ("brighten it a bit", #"{"steps":[{"control":"brightness","amount":"slightly more"}],"name":"Lighter"}"#),
+        ("way more contrast", #"{"steps":[{"control":"contrast","amount":"much more"}],"name":"Bold"}"#),
         ("too yellow", #"{"steps":[{"control":"warmth","amount":"less"}],"name":"Neutral"}"#),
         ("exposure +0.5, saturation -30", #"{"steps":[{"control":"brightness","amount":"slightly more"},{"control":"saturation","amount":"less"}],"name":"Quiet Light"}"#),
         ("the clouds have no detail", #"{"steps":[{"area":"sky","control":"highlights","amount":"much less"},{"area":"sky","control":"haze","amount":"less"}],"name":"Clouds"}"#),
@@ -55,7 +56,7 @@ enum EditPrompt {
 
     /// For a mood or a style.
     static let stylist = """
-    You are a photo editor with good taste. Start from the ready-made look that is closest to what the person wants, then add one to three steps where that look falls short.
+    You are a photo editor with good taste. Start from the ready-made look that is closest to what the person wants, then add one to three steps where that look falls short. A cold or a warm mood always needs a step for warmth.
 
     \(controls)
 

@@ -57,6 +57,15 @@ extension HueBand {
         self = Self.allCases.min { abs(Self.turn(from: $0.hueAngle, to: hue)) < abs(Self.turn(from: $1.hueAngle, to: hue)) }!
     }
 
+    /// The band to work on when someone names this color. People name colors loosely, and a purple onion is mostly
+    /// magenta to the mixer. So a photo with hardly any of the color itself gets the neighbor it has more of.
+    func present(in hues: [HueBand: Double]) -> HueBand {
+        let all = Self.allCases, own = hues[self, default: 0]
+        guard own < 0.02 else { return self }
+        let closest = [1, all.count - 1].map { all[(rawValue + $0) % all.count] }.max { hues[$0, default: 0] < hues[$1, default: 0] }!
+        return hues[closest, default: 0] > own ? closest : self
+    }
+
     /// Signed degrees the short way round.
     static func turn(from a: Double, to b: Double) -> Double { (b - a).remainder(dividingBy: 360) }
 }
