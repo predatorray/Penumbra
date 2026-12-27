@@ -8,6 +8,9 @@ struct CurvePanel: View {
     @State private var active: Int?
     @Environment(\.isCompactEditor) private var isCompact
 
+    /// What the step is called.
+    private var step: String { channel == .luma ? "Curve" : "\(channel.title) Curve" }
+
     var body: some View {
         let curve = model.adjustments.curves[channel]
         VStack(spacing: 10) {
@@ -29,7 +32,7 @@ struct CurvePanel: View {
                 }
                 Spacer()
                 if !curve.isIdentity {
-                    Button("Reset") { model.editAdjustments("Reset Curve") { $0.curves[channel] = .identity } }
+                    Button("Reset") { model.editAdjustments("Reset \(step)") { $0.curves[channel] = .identity } }
                         .font(Theme.small).foregroundStyle(Theme.dim).buttonStyle(QuietButtonStyle())
                 }
             }
@@ -75,7 +78,7 @@ struct CurvePanel: View {
         .contentShape(Rectangle())
         .gesture(drag(size))
         .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { tap in
-            if let i = nearest(to: tap.location, size: size) { model.editAdjustments("Curve") { $0.curves[channel].remove(i) } }
+            if let i = nearest(to: tap.location, size: size) { model.editAdjustments(step) { $0.curves[channel].remove(i) } }
         })
         .accessibilityElement()
         .accessibilityLabel("\(channel.title) tone curve")
@@ -87,7 +90,7 @@ struct CurvePanel: View {
             .onChanged { value in
                 func unit(_ p: CGPoint) -> Point { Point(Double(p.x / size.width), 1 - Double(p.y / size.height)) }
                 if active == nil {
-                    model.begin("Curve")
+                    model.begin(step)
                     active = nearest(to: value.startLocation, size: size)
                     if active == nil {
                         // Start on the curve itself, so adding a point changes nothing until it moves.
@@ -156,7 +159,8 @@ struct MixerPanel: View {
     private func swatch(_ hue: Double, l: Double = 0.7) -> Color { Color(PerceptualColor.srgb(lightness: l, chroma: 0.15, hue: hue)) }
 
     private func row(_ title: String, _ path: WritableKeyPath<BandShift, Double>, _ tint: LinearGradient) -> some View {
-        EditRow(model: model, title: title, value: model.adjustments.mixer[band][keyPath: path], range: -100...100, tint: tint) { v in
+        EditRow(model: model, title: title, step: "\(band.title) \(title)", value: model.adjustments.mixer[band][keyPath: path],
+                range: -100...100, tint: tint) { v in
             model.updateAdjustments { $0.mixer[band][keyPath: path] = v }
         }
     }
@@ -188,7 +192,7 @@ struct GradingPanel: View {
 
     private var wheel: some View {
         GradeWheelView(wheel: model.adjustments.grading[zone], label: "\(zone.title) color",
-                       onBegan: { model.begin("Grading") }, onChange: { hue, saturation in
+                       onBegan: { model.begin("\(zone.title) Color") }, onChange: { hue, saturation in
                            model.updateAdjustments {
                                $0.grading[zone].hue = hue
                                $0.grading[zone].saturation = saturation
@@ -198,12 +202,16 @@ struct GradingPanel: View {
 
     @ViewBuilder private func rows(_ grading: ColorGrading) -> some View {
         VStack(spacing: 6) {
-            EditRow(model: model, title: "Luminance", value: grading[zone].luminance, range: -100...100) { v in
+            EditRow(model: model, title: "Luminance", step: "\(zone.title) Luminance", value: grading[zone].luminance, range: -100...100) { v in
                 model.updateAdjustments { $0.grading[zone].luminance = v }
             }
             if !grading.isNeutral {
-                EditRow(model: model, title: "Blending", value: grading.blending, neutral: 50) { v in model.updateAdjustments { $0.grading.blending = v } }
-                EditRow(model: model, title: "Balance", value: grading.balance, range: -100...100) { v in model.updateAdjustments { $0.grading.balance = v } }
+                EditRow(model: model, title: "Blending", step: "Grading Blending", value: grading.blending, neutral: 50) { v in
+                    model.updateAdjustments { $0.grading.blending = v }
+                }
+                EditRow(model: model, title: "Balance", step: "Grading Balance", value: grading.balance, range: -100...100) { v in
+                    model.updateAdjustments { $0.grading.balance = v }
+                }
             }
         }
     }
@@ -272,10 +280,12 @@ struct BlurPanel: View {
             }
             .tint(Theme.accent)
             if blur.isEnabled {
-                EditRow(model: model, title: "Amount", value: blur.amount, neutral: 50) { v in model.update { $0.blur.amount = v } }
-                EditRow(model: model, title: "Focus", value: blur.focus, range: 0...1, neutral: 0.8,
+                EditRow(model: model, title: "Amount", step: "Blur Amount", value: blur.amount, neutral: 50) { v in model.update { $0.blur.amount = v } }
+                EditRow(model: model, title: "Focus", step: "Blur Focus", value: blur.focus, range: 0...1, neutral: 0.8,
                         format: { $0 > 0.66 ? "Near" : $0 > 0.33 ? "Middle" : "Far" }) { v in model.update { $0.blur.focus = v } }
-                EditRow(model: model, title: "Sharp Range", value: blur.range, range: 0...1, neutral: 0.2) { v in model.update { $0.blur.range = v } }
+                EditRow(model: model, title: "Sharp Range", step: "Blur Range", value: blur.range, range: 0...1, neutral: 0.2) { v in
+                    model.update { $0.blur.range = v }
+                }
             }
         }
     }

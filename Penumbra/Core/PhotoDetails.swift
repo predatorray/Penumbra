@@ -71,7 +71,7 @@ enum CameraClock {
 }
 
 /// Something a photo's file says about how it was taken, and that can be corrected.
-enum DetailField: String, CaseIterable, Identifiable {
+enum DetailField: String, Codable, CaseIterable, Identifiable {
     case taken, make, model, lens, aperture, shutter, iso, focalLength, focalLength35, caption, artist, copyright, place
 
     var id: String { rawValue }
@@ -193,6 +193,15 @@ struct PhotoDetails: Equatable {
     }
 }
 
+/// One correction, or taking one back.
+enum DetailChange: Codable, Equatable {
+    case set(DetailField, DetailValue)
+    /// Leaves out something the file has.
+    case remove(DetailField)
+    /// Goes back to what the file says.
+    case restore(DetailField)
+}
+
 /// Corrections to a photo's details. Only what differs from the file is kept, so everything else is
 /// exported exactly as the camera wrote it.
 struct DetailsEdit: Codable, Equatable {
@@ -211,6 +220,24 @@ struct DetailsEdit: Codable, Equatable {
             changes.removeValue(forKey: field.rawValue)
         } else {
             changes.updateValue(value, forKey: field.rawValue)
+        }
+    }
+
+    /// What was corrected or taken back since `old`.
+    func changes(since old: DetailsEdit) -> [DetailChange] {
+        DetailField.allCases.compactMap { field in
+            let new = changes[field.rawValue]
+            guard new != old.changes[field.rawValue] else { return nil }
+            guard let new else { return .restore(field) }
+            return new.map { .set(field, $0) } ?? .remove(field)
+        }
+    }
+
+    mutating func apply(_ change: DetailChange) {
+        switch change {
+        case .set(let field, let value): changes.updateValue(value, forKey: field.rawValue)
+        case .remove(let field): changes.updateValue(nil, forKey: field.rawValue)
+        case .restore(let field): changes.removeValue(forKey: field.rawValue)
         }
     }
 

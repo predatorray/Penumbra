@@ -286,6 +286,32 @@ struct GeometryEdit: Codable, Equatable {
 
     // MARK: Actions
 
+    mutating func turn(quarters: Int, flips: Bool) {
+        if flips { flip() }
+        for _ in 0..<quarters { rotateClockwise() }
+    }
+
+    /// The turn that leaves the photo standing the way it does in `other`.
+    func turn(toMatch other: GeometryEdit) -> (quarters: Int, flips: Bool) {
+        turn(toQuarters: other.quarterTurns, isFlipped: other.isFlipped)
+    }
+
+    private func turn(toQuarters quarters: Int, isFlipped: Bool) -> (quarters: Int, flips: Bool) {
+        var turned = self
+        let flips = self.isFlipped != isFlipped
+        if flips { turned.flip() }
+        return ((quarters - turned.quarterTurns + 4) % 4, flips)
+    }
+
+    /// Turns the photo to a given position, makes a change there and turns it back.
+    mutating func whileTurned(quarters: Int, isFlipped: Bool, _ change: (inout GeometryEdit) -> Void) {
+        let there = turn(toQuarters: quarters, isFlipped: isFlipped)
+        turn(quarters: there.quarters, flips: there.flips)
+        change(&self)
+        for _ in 0..<(4 - there.quarters) % 4 { rotateClockwise() }
+        if there.flips { flip() }
+    }
+
     /// Quarter turn clockwise. The crop turns with the photo.
     mutating func rotateClockwise() {
         quarterTurns = (quarterTurns + 1) % 4

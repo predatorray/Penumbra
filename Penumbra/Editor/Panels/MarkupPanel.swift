@@ -39,7 +39,9 @@ struct MarkupPanel: View {
                 .padding(10)
                 .background(Theme.raised, in: RoundedRectangle(cornerRadius: 8))
                 .onChange(of: isTyping) { _, typing in if typing { model.begin("Edit Text") } else { model.commit() } }
-            EditRow(model: model, title: "Size", value: item.size, range: 0.01...0.3, neutral: 0.06) { v in model.updateText(item.id) { $0.size = v } }
+            EditRow(model: model, title: "Size", step: "Text Size", value: item.size, range: 0.01...0.3, neutral: 0.06) { v in
+                model.updateText(item.id) { $0.size = v }
+            }
             HStack(spacing: 12) {
                 ForEach(Self.colors.indices, id: \.self) { i in
                     let color = Self.colors[i]

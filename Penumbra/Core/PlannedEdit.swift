@@ -142,6 +142,20 @@ extension Recipe {
         }
     }
 
+    /// Puts what a request asked for on top of the look in use.
+    mutating func addToLook(_ addition: LookAddition) {
+        settleLookAmount()
+        var request = look?.request ?? LookRequest(words: [], name: "")
+        if let look, look.request == nil {
+            request.words = [LookLibrary.builtIn.first { $0.id == look.id }?.name ?? addition.baseName ?? "Look"]
+        }
+        request.words.append(addition.words)
+        request.name = addition.name
+        request.maskIDs += addition.maskIDs
+        request.latest = addition
+        look = AppliedLook(id: LookRequest.lookID, adjustments: (look?.adjustments ?? Adjustments()).adding(addition.adjustments), request: request)
+    }
+
     /// Makes a planned edit on top of the look in use. Light and color go into the look slot. Cropping, blur and
     /// red eyes are edits of their own, which leave the look alone and stay when it goes.
     /// - Parameters:
@@ -153,13 +167,9 @@ extension Recipe {
                       angle: Double? = nil, canBlur: Bool = false, source size: Point) {
         if startingOver { setLook(nil) }
         if !planned.global.isNeutral || !found.isEmpty {
-            settleLookAmount()
-            var request = look?.request ?? LookRequest(words: look == nil ? [] : [lookName ?? "Look"], name: "")
-            request.words.append(words)
-            request.name = planned.name.isEmpty ? words : planned.name
-            request.maskIDs += found.map(\.id)
+            addToLook(LookAddition(words: words, name: planned.name.isEmpty ? words : planned.name, adjustments: planned.global,
+                                   maskIDs: found.map(\.id), baseName: look == nil ? nil : lookName))
             masks += found
-            look = AppliedLook(id: LookRequest.lookID, adjustments: (look?.adjustments ?? Adjustments()).adding(planned.global), request: request)
         }
         if let strength = planned.blur, canBlur, !blur.isEnabled { blur = LensBlur(isEnabled: true, amount: strength) }
         if planned.fixesRedEye { fixesRedEye = true }

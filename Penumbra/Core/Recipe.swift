@@ -49,6 +49,18 @@ struct LookRequest: Codable, Equatable {
     var words: [String]
     var name: String
     var maskIDs: [UUID] = []
+    /// What the last request brought, so its step can be made again on another look.
+    var latest: LookAddition?
+}
+
+/// What one written request adds to the look in use.
+struct LookAddition: Codable, Equatable {
+    var words: String
+    var name: String
+    var adjustments: Adjustments
+    var maskIDs: [UUID] = []
+    /// What the look it was first added to is called.
+    var baseName: String?
 }
 
 /// Every edit made to one photo. The original file is never modified; this is what gets saved.
@@ -91,13 +103,7 @@ struct Recipe: Codable, Equatable {
 
     /// Files this recipe needs alongside it.
     var referencedFiles: Set<String> {
-        var ids = Set(heals.compactMap(\.patchID)).union(heals.compactMap(\.areaID))
-        for mask in masks {
-            for component in mask.components {
-                if case .detected(let detected) = component.source { ids.insert(detected.rasterID) }
-            }
-        }
-        return ids
+        (heals.map(\.referencedFiles) + masks.map(\.referencedFiles)).reduce([]) { $0.union($1) }
     }
 
     /// Copies the look of another edit without the parts tied to that photo's content, or to when and where it was taken.
@@ -126,6 +132,16 @@ extension MaskSource {
         case .detected, .brush: return false
         }
     }
+
+    var referencedFiles: Set<String> { if case .detected(let detected) = self { return [detected.rasterID] } else { return [] } }
+}
+
+extension Mask {
+    var referencedFiles: Set<String> { components.reduce([]) { $0.union($1.source.referencedFiles) } }
+}
+
+extension HealStroke {
+    var referencedFiles: Set<String> { Set([patchID, areaID].compactMap { $0 }) }
 }
 
 extension Recipe {
@@ -158,6 +174,9 @@ struct Project: Codable, Equatable, Identifiable {
         var name: String
         var created = Date()
         var recipe: Recipe
+        var stack: EditStack?
+
+        var referencedFiles: Set<String> { recipe.referencedFiles.union(stack?.referencedFiles ?? []) }
     }
 
     var id = UUID()
@@ -166,7 +185,10 @@ struct Project: Codable, Equatable, Identifiable {
     var original: String
     var created = Date()
     var modified = Date()
+    /// The finished edit, with every step in it.
     var recipe = Recipe()
+    /// The steps that lead to the recipe. Missing in projects that were saved before there were any.
+    var stack: EditStack?
     var snapshots: [Snapshot] = []
     /// The photo in the device's library this was copied from, when that is known.
     var assetID: String?
@@ -178,6 +200,6 @@ struct Project: Codable, Equatable, Identifiable {
     var isEdited: Bool { !recipe.isUnedited || !snapshots.isEmpty }
 
     var referencedFiles: Set<String> {
-        snapshots.reduce(recipe.referencedFiles) { $0.union($1.recipe.referencedFiles) }
+        snapshots.reduce(recipe.referencedFiles.union(stack?.referencedFiles ?? [])) { $0.union($1.referencedFiles) }
     }
 }

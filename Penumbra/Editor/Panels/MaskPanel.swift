@@ -300,15 +300,16 @@ struct MaskDetail: View {
                     if model.pick == .pickColor { model.cancelPick() } else { model.beginPick(.pickColor) }
                 }
             }
-            EditRow(model: model, title: "Range", value: range.tolerance, range: 0...1, neutral: 0.35) { v in
+            EditRow(model: model, title: "Range", step: component.source.title, value: range.tolerance, range: 0...1, neutral: 0.35) { v in
                 model.updateComponent { if case .color(var r) = $0 { r.tolerance = v; $0 = .color(r) } }
             }
         case .luminance(let r):
-            RangeRow(model: model, title: "Brightness", low: r.low, high: r.high, softness: r.softness, colors: [.black, .white]) { low, high, softness in
+            RangeRow(model: model, title: "Brightness", step: component.source.title, low: r.low, high: r.high, softness: r.softness,
+                     colors: [.black, .white]) { low, high, softness in
                 model.updateComponent { $0 = .luminance(LumaRangeMask(low: low, high: high, softness: softness)) }
             }
         case .depth(let r):
-            RangeRow(model: model, title: "Far to near", low: r.low, high: r.high, softness: r.softness,
+            RangeRow(model: model, title: "Far to near", step: component.source.title, low: r.low, high: r.high, softness: r.softness,
                      colors: [Color(red: 0.2, green: 0.3, blue: 0.5), Color(red: 0.95, green: 0.8, blue: 0.55)]) { low, high, softness in
                 model.updateComponent { $0 = .depth(DepthRangeMask(low: low, high: high, softness: softness)) }
             }
@@ -345,6 +346,8 @@ private struct BrushControls: View {
 private struct RangeRow: View {
     let model: EditorModel
     let title: String
+    /// What the step is called.
+    let step: String
     let low: Double
     let high: Double
     let softness: Double
@@ -367,7 +370,7 @@ private struct RangeRow: View {
             }
             .frame(height: 30)
             .coordinateSpace(.named("range"))
-            EditRow(model: model, title: "Softness", value: softness, range: 0...0.5, neutral: 0.1) { change(low, high, $0) }
+            EditRow(model: model, title: "Softness", step: step, value: softness, range: 0...0.5, neutral: 0.1) { change(low, high, $0) }
         }
     }
 
@@ -378,7 +381,7 @@ private struct RangeRow: View {
             .offset(x: value * width - 16)
             .highPriorityGesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("range"))
                 .onChanged {
-                    model.begin(title)
+                    model.begin(step)
                     set(min(max(Double($0.location.x) / max(width, 1), 0), 1))
                 }
                 .onEnded { _ in model.commit() })
@@ -386,7 +389,7 @@ private struct RangeRow: View {
             .accessibilityLabel(label)
             .accessibilityValue("\(Int(value * 100)) percent")
             .accessibilityAdjustableAction { direction in
-                model.begin(title)
+                model.begin(step)
                 set(min(max(value + (direction == .increment ? 0.05 : -0.05), 0), 1))
                 model.commit()
             }

@@ -14,6 +14,8 @@ extension EnvironmentValues {
 struct EditRow: View {
     let model: EditorModel
     let title: String
+    /// What the step is called, when the title only makes sense next to the other controls.
+    var step: String?
     let value: Double
     var range = 0.0...100.0
     var neutral = 0.0
@@ -23,7 +25,7 @@ struct EditRow: View {
 
     var body: some View {
         RowSlider(title: title, value: value, range: range, neutral: neutral, format: format ?? text, tint: tint,
-                  onBegan: { model.begin(title) }, onChange: change, onEnded: { model.commit() })
+                  onBegan: { model.begin(step ?? title) }, onChange: change, onEnded: { model.commit() })
     }
 
     private func text(_ v: Double) -> String {
@@ -136,7 +138,7 @@ struct PhoneAdjust: View {
                     }
                     .padding(.horizontal, 20)
                 }
-                .onChange(of: model.param) { _, new in withAnimation(.snappy) { proxy.scrollTo(new, anchor: .center) } }
+                .onChange(of: model.param, initial: true) { _, new in withAnimation(.snappy) { proxy.scrollTo(new, anchor: .center) } }
             }
         }
     }

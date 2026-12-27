@@ -68,6 +68,10 @@ struct PixelRect: Codable, Equatable {
     func contains(_ other: PixelRect) -> Bool {
         other.x >= x && other.y >= y && other.maxX <= maxX && other.maxY <= maxY
     }
+
+    func intersects(_ other: PixelRect) -> Bool {
+        x < other.maxX && other.x < maxX && y < other.maxY && other.y < maxY
+    }
 }
 
 func smoothstep(_ a: Float, _ b: Float, _ x: Float) -> Float {

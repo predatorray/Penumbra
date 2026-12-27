@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Named versions of the edit, and the steps taken since the photo was opened.
+/// Named versions of the edit. Each comes back with the steps that lead to it.
 struct VersionsSheet: View {
     let model: EditorModel
     @State private var name = ""
@@ -31,19 +31,6 @@ struct VersionsSheet: View {
                             .swipeActions {
                                 Button("Delete", systemImage: "trash", role: .destructive) { model.deleteSnapshot(snapshot.id) }
                             }
-                        }
-                    }
-                }
-                if model.history.canUndo {
-                    Section("History") {
-                        ForEach(Array(model.history.undoStack.enumerated().reversed()), id: \.offset) { index, entry in
-                            Button {
-                                model.stepBack(to: index)
-                                dismiss()
-                            } label: {
-                                Text(entry.label).foregroundStyle(Theme.dim)
-                            }
-                            .accessibilityHint("Goes back to before this step")
                         }
                     }
                 }

@@ -10,6 +10,7 @@ struct EditorView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     static let padWidth: CGFloat = 700
+    static let roomyWidth: CGFloat = 1000
 
     init(project: Project, store: ProjectStore, settings: AppSettings, tool: Tool = .adjust) {
         let model = EditorModel(project: project, store: store, settings: settings)
@@ -22,7 +23,7 @@ struct EditorView: View {
             let isWide = geo.size.width >= Self.padWidth
             Group {
                 if isWide {
-                    PadEditor(model: model, sheet: $sheet, close: close)
+                    PadEditor(model: model, sheet: $sheet, isRoomy: geo.size.width >= Self.roomyWidth, close: close)
                 } else {
                     PhoneEditor(model: model, sheet: $sheet, close: close)
                 }
@@ -34,7 +35,8 @@ struct EditorView: View {
         .toolbar(.hidden, for: .navigationBar)
         .sheet(item: $sheet) { sheet in
             switch sheet {
-            case .export: ExportSheet(title: "Export", settings: model.settings) { [try await model.export($0)] }
+            case .export:
+                ExportSheet(title: model.stack.isLatest ? "Export" : "Export \(model.stepLabel)", settings: model.settings) { [try await model.export($0)] }
             case .versions: VersionsSheet(model: model)
             case .details: DetailsSheet(model: model)
             }
@@ -90,6 +92,7 @@ struct CanvasStage: View {
         }
         .animation(.snappy, value: model.message)
         .animation(.snappy, value: model.activity)
+        .animation(.snappy, value: model.stack.isLatest)
     }
 
     @ViewBuilder private var notice: some View {
@@ -110,6 +113,11 @@ struct CanvasStage: View {
             Pill {
                 Text(model.param.spec.title)
                 Text(model.param.format(model.adjustments[model.param])).monospacedDigit().foregroundStyle(Theme.accent)
+            }
+        } else if model.isReady, !model.stack.isLatest {
+            Pill {
+                Text(model.stepLabel)
+                Button("Show Latest") { model.goToLatest() }.foregroundStyle(Theme.accent)
             }
         }
     }
@@ -162,7 +170,7 @@ struct EditorMenu: View {
             }
             Section {
                 Button("Revert to Original", systemImage: "arrow.uturn.backward.circle", role: .destructive) { confirmsRevert = true }
-                    .disabled(model.recipe.isUnedited)
+                    .disabled(model.stack.steps.isEmpty)
             }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.text)
@@ -218,6 +226,7 @@ struct EditorShortcuts: View {
             key("Selection Overlay", "o", []) { if model.selectedMaskID != nil { model.showsOverlay.toggle() } }
             key("Smaller Brush", "[", []) { model.brushSize = max(model.brushSize / 1.2, 6) }
             key("Larger Brush", "]", []) { model.brushSize = min(model.brushSize * 1.2, 160) }
+            key("History", "y") { withAnimation(.snappy) { model.showsSteps.toggle() } }
             key("Photo Info", "i") { if model.isReady { sheet = .details } }
             key("Clipping", "j", []) { model.showsClipping.toggle() }
             ForEach(Array(Tool.allCases.enumerated()), id: \.element) { i, tool in

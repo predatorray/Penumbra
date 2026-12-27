@@ -17,6 +17,7 @@ struct PhoneEditor: View {
                     IconButton(symbol: "arrow.uturn.backward", label: "Undo", size: 15) { model.undo() }.disabled(!model.history.canUndo)
                     IconButton(symbol: "arrow.uturn.forward", label: "Redo", size: 15) { model.redo() }.disabled(!model.history.canRedo)
                     Spacer()
+                    HistoryButton(model: model)
                     EditorMenu(model: model, sheet: $sheet, showsMarkup: true)
                     Button { sheet = .export } label: {
                         Text("Export").font(Theme.heading).foregroundStyle(Theme.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
@@ -29,6 +30,7 @@ struct PhoneEditor: View {
             .padding(.leading, 4)
             CanvasStage(model: model)
             Group {
+                if model.showsSteps { StepStrip(model: model).transition(.opacity) }
                 tray
                 dock
             }

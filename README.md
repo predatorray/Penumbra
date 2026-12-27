@@ -44,7 +44,8 @@ is useful in the simulator.
 | Photo info | Correct the date taken, camera, lens, exposure, caption, artist and copyright; set the location on a map, by searching or from coordinates; remove any of them |
 | Library | A Home tab with recent edits and looks to start from, every photo on the device, and a Studio with everything you have edited |
 | Filters | Favorites, RAW, date and shape in both; portraits, Live, selfies, panoramas and screenshots on the device; look, black & white, retouched and masked in the Studio |
-| Everything else | Lens blur, text, drawing, versions, undo history, copy and paste of edits, batch export, RAW files |
+| History | Every edit is a step you can go back to, adjust or take out; the steps after it are made again on top |
+| Everything else | Lens blur, text, drawing, versions, undo, copy and paste of edits, batch export, RAW files |
 
 ## How tools appear
 
@@ -55,6 +56,27 @@ Inside a mask, only the controls that work there are listed.
 
 On iPhone you adjust one thing at a time with a dial, or by dragging sideways on the photo. On iPad there is an
 inspector with sections, a histogram and a tool rail. Hold the photo to compare it with the original.
+
+## Going back to a step
+
+The stack button in the top bar lists every edit, from the original photo to the latest. On an iPad with room beside
+the photo it is a column on the left, everywhere else a strip under the photo. The steps are saved with the photo.
+
+Tap a step and the photo looks as it did right after it, with the controls of that step open. What you change now goes
+into that step. A control the step doesn't cover starts a new step right after it. Tap Show Latest, or any other step,
+to see the change carried through. The trash button takes out the selected step; for any other, hold it and choose
+Remove. Undo brings back what you changed or took out.
+
+When steps are made again:
+
+- Sliders add up. If one step sets contrast to +20 and a later one moves it on to +30, taking out the first leaves
+  +10. Auto, the grey picker and pasted edits set their sliders to fixed values instead.
+- For everything else, such as a crop, a curve or a text's font, the last step that sets it counts.
+- A repair is worked out again when a step changes the photo under it. Detected masks keep the selection they have.
+- A step whose mask or text is gone stays in the list, marked "No effect".
+
+Export and Copy Edits use what is on screen, so you can export an earlier step. Closing the photo always saves all
+the steps.
 
 ## Describing an edit
 
@@ -90,6 +112,7 @@ requests on the real model. In the simulator, and so in CI, that test is skipped
 | `[` and `]` | Brush size |
 | O, J | Selection overlay, clipping |
 | ⌘0, ⌘=, ⌘- | Fit, zoom in, zoom out |
+| ⌘Y | Edit history |
 | ⌘I | Photo info |
 | ⌘E, ⌘W | Export, close |
 
@@ -114,7 +137,8 @@ The map and its search come from Apple, so opening the map or searching for a pl
 - `Penumbra/AI`: detection, object selection, depth, inpainting and the language model.
 - `Penumbra/Editor`, `Library`, `Design`: the interface.
 
-A photo's edit is a `Recipe`, saved as JSON next to an untouched copy of the original. Radii are stored as
+A photo's edit is a `Recipe`, saved as JSON next to an untouched copy of the original. The steps that lead to it are an
+`EditStack`, which stores what each step changed and replays them into the recipe that gets rendered. Radii are stored as
 fractions of the photo, so a preview and a full-size export match. Masks are stored in the original photo's
 coordinates, so cropping never moves them.
 
