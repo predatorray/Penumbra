@@ -2,15 +2,22 @@
 
 If you ship the app, include these notices with it. All models run on the device.
 
-## Photo on the look cards
+## Photos on the look cards
 
-`Penumbra/Resources/LookSample.jpg`, a crop of a colour transparency by Howard R. Hollem: a turret lathe
-operator machining parts for transport planes at the Consolidated Aircraft Corporation plant, Fort Worth,
-Texas, October 1942. Library of Congress, Prints and Photographs Division, Farm Security
-Administration/Office of War Information Collection, digital ID fsac.1a34951:
-https://hdl.loc.gov/loc.pnp/fsac.1a34951
+`Penumbra/Resources/Looks`, crops of photos from Unsplash, made smaller. They are under the Unsplash License
+(https://unsplash.com/license), not the app's: free to use and change, also commercially, but not to be sold
+without significant changes or gathered into a service like Unsplash. Credit is not required, but deserved:
 
-The photographer worked for the U.S. government, so the photo is in the public domain in the United States.
+| File | Look | Photographer | Photo |
+|---|---|---|---|
+| `look-daylight.jpg` | Daylight | Drew Geraets | https://unsplash.com/photos/NtrxaEdbMXU |
+| `look-portra.jpg` | Warm Negative | Matthew Wiebe | https://unsplash.com/photos/2Ts5HnA67k8 |
+| `look-teal-amber.jpg` | Teal & Amber | Charles Forerunner | https://unsplash.com/photos/gapYVvUg1M8 |
+| `look-noir.jpg` | Noir | Afroz Nawaf | https://unsplash.com/photos/dSyWD7oRns8 |
+| `look-dusk.jpg` | Dusk | Dirk Sebregts | https://unsplash.com/photos/jGKBncKGbrc |
+| `look-forest.jpg` | Forest | Antoine Beauvillain | https://unsplash.com/photos/0Kw44ElHN3A |
+| `look-faded.jpg` | Faded | Dietmar Becker | https://unsplash.com/photos/8Zt0xOOK4nI |
+| `look-punch.jpg` | Punch | Martin Wessely | https://unsplash.com/photos/GDvSktiPIQQ |
 
 ## MI-GAN (Smart Erase)
 

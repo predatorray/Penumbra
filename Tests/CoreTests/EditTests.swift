@@ -40,6 +40,22 @@ final class EditTests: XCTestCase {
         XCTAssertTrue(Adjustments([.contrast: 30]).scaled(by: 0).isNeutral)
     }
 
+    func testScalingBelowZeroDoesTheOpposite() {
+        var a = Adjustments([.contrast: 40, .grain: 20])
+        a.isMonochrome = true
+        a.mixer[.green].hue = 10
+        a.grading.shadows = GradeWheel(hue: 200, saturation: 30)
+        a.curves.luma = ToneCurve([Point(0, 0.1), Point(0.5, 0.6), Point(1, 1)])
+        let opposite = a.scaled(by: -1.5)
+        XCTAssertEqual(opposite[.contrast], -60)
+        XCTAssertEqual(opposite[.grain], 0, "there is no less than none")
+        XCTAssertFalse(opposite.isMonochrome)
+        XCTAssertEqual(opposite.mixer[.green].hue, -15)
+        XCTAssertEqual(opposite.grading.shadows, GradeWheel(hue: 200, saturation: -45), "the same distance the other way")
+        XCTAssertEqual(opposite.curves.luma.points[1].y, 0.35, accuracy: 1e-9)
+        XCTAssertEqual(opposite.curves.luma.points[0].y, 0)
+    }
+
     func testLookPlusSlidersAddUp() {
         var recipe = Recipe()
         recipe.look = AppliedLook(id: "x", amount: 0.5, adjustments: Adjustments([.contrast: 40]))

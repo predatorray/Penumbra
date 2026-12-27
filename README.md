@@ -165,4 +165,4 @@ xcodebuild test -scheme Penumbra -destination 'platform=iOS Simulator,name=iPhon
 - LUT import, HDR export, and editing inside the Photos app.
 - Sync between devices.
 
-Model licences and the credit for the photo on the look cards are in [THIRD_PARTY.md](THIRD_PARTY.md).
+Model licences and the credits for the photos on the look cards are in [THIRD_PARTY.md](THIRD_PARTY.md).

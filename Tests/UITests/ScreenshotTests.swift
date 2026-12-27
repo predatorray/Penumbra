@@ -22,6 +22,7 @@ final class ScreenshotTests: XCTestCase {
         keep("Home", app)
         app.swipeUp()
         Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(app.buttons["Open a Photo"].firstMatch.waitForExistence(timeout: 5))
         keep("Get started", app)
 
         app.buttons["Device"].firstMatch.tap()

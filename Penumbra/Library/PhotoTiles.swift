@@ -125,10 +125,13 @@ struct PhotoCard: View {
     let title: String
     var detail: String?
     let size: CGSize
+    /// Draws a line down the middle, for a picture that is one thing on the left and another on the right.
+    var isSplit = false
 
     var body: some View {
         Theme.panel
             .overlay { image?.resizable().scaledToFill() }
+            .overlay { if isSplit, image != nil { divider } }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(Theme.heading).foregroundStyle(.white)
@@ -143,6 +146,39 @@ struct PhotoCard: View {
             .frame(width: size.width, height: size.height)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    /// Fades out before it reaches the title.
+    private var divider: some View {
+        LinearGradient(stops: [.init(color: .white.opacity(0.95), location: 0.62), .init(color: .white.opacity(0), location: 0.82)],
+                       startPoint: .top, endPoint: .bottom)
+            .frame(width: 1.5)
+            // Keeps it visible on white.
+            .shadow(color: .black.opacity(0.5), radius: 1.5)
+    }
+}
+
+/// An empty card in a row of photos, which asks for one.
+struct OpenPhotoCard: View {
+    let size: CGSize
+    let action: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        Button(action: action) {
+            VStack(spacing: 10) {
+                Image(systemName: "plus").font(.title2).foregroundStyle(Theme.accent)
+                Text("Open a Photo").font(Theme.heading).foregroundStyle(Theme.text)
+            }
+            .multilineTextAlignment(.center)
+            .padding(12)
+            .frame(width: size.width, height: size.height)
+            .background(Theme.panel, in: shape)
+            .overlay { shape.strokeBorder(Theme.faint, style: StrokeStyle(lineWidth: 1, dash: [5, 4])) }
+            .contentShape(shape)
+        }
+        .buttonStyle(QuietButtonStyle())
+        .accessibilityLabel("Open a Photo")
     }
 }
 

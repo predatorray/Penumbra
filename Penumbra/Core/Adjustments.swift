@@ -35,6 +35,7 @@ struct Adjustments: Codable, Equatable {
     }
 
     /// Moves every setting toward neutral. 1 leaves it unchanged, 0 removes it, up to 2 exaggerates.
+    /// Below 0 it does the opposite, as far as there is one: grain, for example, only goes away.
     func scaled(by amount: Double) -> Adjustments {
         guard amount != 1 else { return self }
         var result = self
