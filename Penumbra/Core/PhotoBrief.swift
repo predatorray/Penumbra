@@ -11,8 +11,6 @@ struct PhotoBrief: Equatable {
     /// What the system's classifier sees, such as "beach" or "sunset".
     var labels: [String] = []
 
-    var selectable: [EditArea] { [.photo] + areas }
-
     var summary: String {
         var lines = ["Photo: \(isLandscape ? "wide" : "tall")" + (labels.isEmpty ? "" : ", shows " + labels.prefix(5).joined(separator: ", "))
             + (people == 0 ? "" : people == 1 ? ", one person" : ", \(people) people")]
