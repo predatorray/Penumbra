@@ -42,6 +42,24 @@ struct EditReading: Codable, Equatable {
     var extras: [Extra] = []
     var cannot: [Limit] = []
 
+    /// A small model sometimes writes down the right wish and then ticks no box for it, or the box next to it.
+    /// It words the wish in English whatever the request was in, so a few phrases are enough to notice.
+    mutating func tickWhatItWished() {
+        let wish = wish.lowercased()
+        func says(_ phrases: String...) -> Bool { phrases.contains(where: wish.contains) }
+        if says("black and white", "black-and-white", "monochrome", "grayscale", "shades of gray") { tick(.blackAndWhite) }
+        if says("blurred background", "blurry background") { tick(.blur) }
+        if says("level horizon") { tick(.straighten) }
+        if says("crop"), says("square") {
+            extras.removeAll { [.portrait, .tall, .wide].contains($0) }
+            tick(.square)
+        }
+    }
+
+    private mutating func tick(_ extra: Extra) {
+        if !extras.contains(extra) { extras.append(extra) }
+    }
+
     /// Whether there is anything to set. A tool the model speaks of but doesn't name may well be a slider.
     var needsSettings: Bool {
         switch kind {

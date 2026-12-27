@@ -58,11 +58,10 @@ final class ScreenshotTests: XCTestCase {
             if tool == "Looks" { describeALook(in: app) }
         }
 
-        // A hidden button of the same name may come first.
-        guard let more = app.buttons.matching(NSPredicate(format: "label == 'More'")).allElementsBoundByIndex.first(where: \.isHittable) else {
-            return XCTFail("No More button")
-        }
-        more.tap()
+        // The one in the top bar; masks have another. iOS 18 says a menu can't be hit, though a tap in its place opens it.
+        guard let more = app.buttons.matching(NSPredicate(format: "label == 'More'")).allElementsBoundByIndex
+            .filter({ !$0.frame.isEmpty }).min(by: { $0.frame.minY < $1.frame.minY }) else { return XCTFail("No More button") }
+        more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let info = app.buttons.matching(NSPredicate(format: "label == 'Photo Info'"))
         XCTAssertTrue(info.firstMatch.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1)

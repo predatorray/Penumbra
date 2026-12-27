@@ -36,7 +36,8 @@ struct LookWriter {
 
     /// - Parameter earlier: requests this one builds on, oldest first.
     func write(_ request: String, brief: PhotoBrief, earlier: [String] = []) async throws -> Result {
-        let reading: EditReading = try await fill(EditReading.form(areas: brief.areas), .reader, EditPrompt.read(request))
+        var reading: EditReading = try await fill(EditReading.form(areas: brief.areas), .reader, EditPrompt.read(request))
+        reading.tickWhatItWished()
         try Task.checkCancellation()
 
         var plan = EditPlan()

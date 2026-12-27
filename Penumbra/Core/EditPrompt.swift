@@ -29,6 +29,7 @@ enum EditPrompt {
         ("so foggy", #"{"wish":"clear air and stronger contrast","kind":"adjust","areas":[],"colors":[],"extras":[],"cannot":[]}"#),
         ("crop it for a story", #"{"wish":"a tall crop","kind":"tool","areas":[],"colors":[],"extras":["crop 9:16"],"cannot":[]}"#),
         ("lose the color", #"{"wish":"the same photo in shades of gray","kind":"tool","areas":[],"colors":[],"extras":["black and white"],"cannot":[]}"#),
+        ("square, for my profile", #"{"wish":"a square crop","kind":"tool","areas":[],"colors":[],"extras":["crop square"],"cannot":[]}"#),
         ("exposure +0.5, saturation -30", #"{"wish":"a bit brighter, with less color","kind":"adjust","areas":[],"colors":[],"extras":[],"cannot":[]}"#),
         ("dreamy, and take out the lamp post", #"{"wish":"soft, bright and hazy","kind":"style","areas":[],"colors":[],"extras":[],"cannot":["remove an object"]}"#),
     ]))

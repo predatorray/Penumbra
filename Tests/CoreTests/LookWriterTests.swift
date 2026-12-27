@@ -141,6 +141,19 @@ final class LookWriterTests: XCTestCase {
         for role in PlanningRole.allCases { XCTAssertLessThan(role.instructions.count, 5200, "\(role)") }
     }
 
+    func testAForgottenBoxIsTickedFromTheWish() {
+        var gray = EditReading(wish: "A Monochrome photo", kind: .tool)
+        gray.tickWhatItWished()
+        XCTAssertEqual(gray.extras, [.blackAndWhite])
+        XCTAssertFalse(gray.needsSettings)
+        var square = EditReading(wish: "a square crop", kind: .tool, extras: [.tall])
+        square.tickWhatItWished()
+        XCTAssertEqual(square.extras, [.square])
+        var town = EditReading(wish: "a warmer town square")
+        town.tickWhatItWished()
+        XCTAssertEqual(town.extras, [])
+    }
+
     // MARK: Checking
 
     func testAnEditThatFallsShortIsPushedFurther() async {
